@@ -1,0 +1,11 @@
+# Local execution logs and machine-specific orchestration scripts
+logs/
+scripts/run_dsh.sh
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+.vscode/
+.idea/

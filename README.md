@@ -1,0 +1,60 @@
+# OpenToonz Architecture & Developer Docs (Human + AI Skill)
+
+[![Baseline](https://img.shields.io/badge/OpenToonz_Baseline-376c65e-1E40AF.svg)](https://github.com/opentoonz/opentoonz/commit/376c65e)
+[![Codebase](https://img.shields.io/badge/Analyzed-905%2C516_LOC_%7C_2%2C282_Files-0F766E.svg)](00-architecture-overview.md)
+[![Diagrams](https://img.shields.io/badge/Diagrams-45_Mermaid_%2B_2_SVG-575B5F.svg)](visuals/01_layered_architecture.svg)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+一套**基于源码实证、同时面向人类开发者与 AI Coding Agent** 的 [OpenToonz](https://github.com/opentoonz/opentoonz) 核心子系统架构图与二次开发文档，并内置标准 **Agent Skill (`SKILL.md`)** 与 **`llms.txt`** 渐进式检索索引。
+
+![OpenToonz 六层架构与精确 CMake 依赖拓扑](visuals/01_layered_architecture.svg)
+
+---
+
+## 核心特色
+
+- **100% 源码实证**：基于官方 `opentoonz/opentoonz` Commit `376c65e`（`toonz/sources/` 共 2,282 个 C/C++/ObjC++ 文件、905,516 行代码），全套文档引用的 **1,000+ 条源码路径均经自动化脚本逐一核验**，并在 [00-architecture-overview.md](00-architecture-overview.md) 中整理了 8 条高价值“源码级认知纠偏”。
+- **图谱丰富**：内置 **45 张 Mermaid 架构图/类图/时序图**（GitHub 原生渲染）与 **2 张高清矢量 SVG 架构图**。
+- **AI-Native 渐进式披露**：自带 [skills/opentoonz-architecture/SKILL.md](skills/opentoonz-architecture/SKILL.md) 与 [llms.txt](llms.txt)，AI 编程助手无需一次性塞入 720 KB 全文，而是按子系统路由表按需读取，极大节省上下文并防止幻觉。
+
+---
+
+## 文档导航（推荐阅读顺序）
+
+| 序号 | 文档 | 覆盖源码目录 | 规模 | 核心看点 |
+| :---: | :--- | :--- | :---: | :--- |
+| **00** | **[全局架构总览与构建依赖拓扑](00-architecture-overview.md)** | 全仓库 `toonz/sources/` | 256 行 · 4 Mermaid | 90 万行代码分布、精确 CMake 依赖 DAG、8 条源码级纠偏、3 条端到端数据流、二次开发决策矩阵 |
+| **01** | **[基础内核与图形基座](01-foundation-core.md)** | `tnzcore` / `tnzbase` / `tnzext` / `common` / `include` | 1,078 行 · 9 Mermaid | `TSmartObject` 智能指针、`TRaster`/`TVectorImage`/`TMeshImage`、`TImageCache`、多线程 `TRenderer`、`TDoubleParam`、SuperLU 塑料变形 |
+| **02** | **[场景与动画核心引擎](02-scene-and-animation-engine.md)** | `toonzlib` | 1,570 行 · 8 Mermaid | `ToonzScene`、`TXsheet` 三维正交图、`TXshLevel` 家族、`Stage::visit` 舞台合成、`.tnz` 持久化、`TUndoManager` 与 Handle 总线 |
+| **03** | **[特效节点图与媒体 I/O 管线](03-fx-and-media-io.md)** | `stdfx` / `colorfx` / `image` / `sound` / `plugins` | 1,371 行 · 7 Mermaid | `TRasterFx` 四段式求值、`TPassiveCacheManager`、OpenGL GLSL `ShaderFx`、纯 C ABI 外部插件宿主（`toonzqt`）、`.tlv`/`.pli`/FFmpeg 管线 |
+| **04** | **[交互工具体系与手绘引擎](04-interactive-tools.md)** | `tnztools` / `mousedragfilter` | 1,273 行 · 4 Mermaid | `TTool` 静态自注册、`TTool::Application`/`Viewer` 双向解耦、`TInputManager` 笔画平滑、`TPropertyGroup` 选项自动映射、`PlasticTool` 状态机 |
+| **05** | **[UI 框架与主应用工作区](05-ui-and-application-shell.md)** | `toonzqt` / `toonz` / `stopmotion` | 1,458 行 · 6 Mermaid | `TApp` 状态总线、`MainWindow`/`Room`/`TPanel` 停靠系统、`CommandManager` 快捷键体系、懒连接面板联动、`stopmotion` 定格采集集成 |
+| **06** | **[渲染农场与独立工具链](06-render-farm-and-cli-tools.md)** | `toonzfarm` / `tcomposer` / `tcleanupper` / `tconverter` / `t32bitsrv` / `toonzpreview` | 1,050 行 · 7 Mermaid | `TFarmController`/`TFarmServer` TCP 文本 RPC 协议、`tcomposer` 无头批量渲染、`tcleanup`/`tconverter`、`t32bitsrv` IPC 与 `toonzpreview` COM 扩展 |
+
+### 高清矢量架构图
+- **[01 - 分层架构与精确 CMake 依赖拓扑](visuals/01_layered_architecture.svg)**
+- **[02 - 端到端核心数据流（交互绘制 / FX 求值 / 分布式渲染）](visuals/02_end_to_end_pipeline.svg)**
+
+---
+
+## 作为 AI Agent Skill 使用
+
+本仓库遵循开放 Agent Skills 规范（`plugin.json` + `skills/opentoonz-architecture/SKILL.md` + `llms.txt`），可直接安装到主流 AI 编程工具中，让 AI 在改动 OpenToonz 代码时自动拥有完整的架构地图与防踩坑守则：
+
+- **Google Antigravity (AGY)**：
+  ```bash
+  agy plugin install https://github.com/haichangjyue/OpenToonz-Architecture-Doc
+  ```
+  *(或将本仓库克隆后，把 `skills/opentoonz-architecture` 复制到 `~/.gemini/config/skills/`，或在 OpenToonz 工作区 `.agents/skills/` 中引用。)*
+- **Vercel Skills CLI（通用：Claude Code / Cursor / Codex 等）**：
+  ```bash
+  npx skills add haichangjyue/OpenToonz-Architecture-Doc --skill opentoonz-architecture
+  ```
+- **任意 LLM / RAG 工具**：直接读取根目录的 [llms.txt](llms.txt) 作为入口索引。
+
+---
+
+## 方法论与透明声明
+
+- **生成与核验方式**：本套文档采用多 Agent 协同模式产出——由 Antigravity (Gemini) 负责全局架构拆解、CMake 依赖提取、源码交叉验证与视觉图总装，由 6 路并发 DeepSeek Harness (`dsh`, `workbuddy/deepseek-v4.1-flash`) 分模块只读深挖源码，并对每份文档引用的全部 `toonz/sources/...` 路径执行自动化存在性校验。
+- **许可协议**：本文档与 Skill 采用 [MIT License](LICENSE) 开源；OpenToonz 源码版权归官方 [opentoonz/opentoonz](https://github.com/opentoonz/opentoonz) 项目所有（Modified BSD License）。

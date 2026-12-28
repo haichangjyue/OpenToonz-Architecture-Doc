@@ -1,0 +1,20 @@
+# OpenToonz Architecture Docs & Developer Knowledge Base
+
+> Source-verified architecture documentation for `opentoonz/opentoonz` (baseline commit `376c65e`, 2,282 C/C++/ObjC++ files, 905,516 LOC). Designed for both human engineers and AI coding agents via progressive disclosure.
+
+## Quick Entry Points
+- [README.md](README.md): Repository overview, architecture diagram, and Skill installation guide.
+- [00-architecture-overview.md](00-architecture-overview.md): 6-layer architecture, exact CMake library dependency DAG, 8 verified codebase gotchas, 3 end-to-end data flows, and extension decision matrix.
+- [skills/opentoonz-architecture/SKILL.md](skills/opentoonz-architecture/SKILL.md): Progressive-disclosure AI Agent Skill router for coding agents.
+
+## Subsystem Deep-Dives (Read On Demand)
+- [01-foundation-core.md](01-foundation-core.md): `tnzcore`, `tnzbase`, `tnzext`, `common`, `include` — `TSmartObject`, `TRaster`, `TVectorImage`, `TMeshImage`, `TImageCache`, `TBigMemoryManager`, `TRenderer`, `TDoubleParam`, SuperLU plastic mesh.
+- [02-scene-and-animation-engine.md](02-scene-and-animation-engine.md): `toonzlib` — `ToonzScene`, `TXsheet`, `TXshLevel`, `TStageObjectTree`, `Stage::visit`, `FxDag`, `.tnz` persistence, `TUndoManager`, `QObject` Handle observer bus.
+- [03-fx-and-media-io.md](03-fx-and-media-io.md): `stdfx`, `colorfx`, `image`, `sound`, `plugins` — `TRasterFx` 4-stage pipeline, `TPassiveCacheManager`, OpenGL GLSL `ShaderFx`, pure C ABI plugin host (`toonzqt/pluginhost.*`), `.tlv`/`.pli`/FFmpeg `QProcess` I/O.
+- [04-interactive-tools.md](04-interactive-tools.md): `tnztools`, `mousedragfilter` — `TTool` static registry, `TTool::Application` & `TTool::Viewer` bridges, `TInputManager` / `SmoothStroke`, `TPropertyGroup`, `PlasticTool`.
+- [05-ui-and-application-shell.md](05-ui-and-application-shell.md): `toonzqt`, `toonz`, `stopmotion` — `TApp` state bus, `MainWindow`/`Room`/`TPanel`/`DockLayout`, `CommandManager`, `SceneViewer`/`XsheetViewer`/`FunctionViewer`/`SchematicViewer`, x64 `stopmotion`.
+- [06-render-farm-and-cli-tools.md](06-render-farm-and-cli-tools.md): `toonzfarm`, `tcomposer`, `tcleanupper`, `tconverter`, `t32bitsrv`, `toonzpreview` — TCP text RPC, headless rendering, batch cleanup, 32-bit IPC bridge, Windows COM thumbnail provider.
+
+## Vector Diagrams
+- [visuals/01_layered_architecture.svg](visuals/01_layered_architecture.svg): Six-layer architecture & CMake dependency DAG.
+- [visuals/02_end_to_end_pipeline.svg](visuals/02_end_to_end_pipeline.svg): Interactive drawing, FX DAG evaluation, and distributed render farm pipelines.

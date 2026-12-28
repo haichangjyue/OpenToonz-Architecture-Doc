@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 620" width="1280" height="620">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+    <style>
+      .title { font: 600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #111111; }
+      .meta { font: 400 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #575B5F; }
+      .lane-title { font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0F766E; letter-spacing: 0.03em; }
+      .node-title { font: 600 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #111111; }
+      .node-title-accent { font: 600 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #0F766E; }
+      .node-sub { font: 400 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #575B5F; }
+      .box { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.25; rx: 4; }
+      .box-accent { fill: #F0FDFA; stroke: #0F766E; stroke-width: 1.6; rx: 4; }
+      .hairline { stroke: #D8DCE0; stroke-width: 1; }
+      .flow { stroke: #0F766E; stroke-width: 1.5; fill: none; }
+      .flow-gray { stroke: #64748B; stroke-width: 1.25; fill: none; stroke-dasharray: 4,3; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="620" fill="#FFFFFF"/>
+
+  <text x="48" y="46" class="title">OpenToonz End-to-End Core Data Flows</text>
+  <text x="48" y="68" class="meta">Three primary runtime pipelines verified across toonz, tnztools, toonzlib, tnzstdfx, image, tfarm, and tcomposer</text>
+  <line x1="48" y1="84" x2="1232" y2="84" class="hairline"/>
+
+  <!-- LANE 1: Interactive Drawing & Preview -->
+  <text x="48" y="114" class="lane-title">01 · INTERACTIVE DRAWING, UNDO &amp; STAGE REAL-TIME PREVIEW</text>
+
+  <rect x="48" y="130" width="150" height="72" class="box"/>
+  <text x="60" y="154" class="node-title">Tablet / Mouse</text>
+  <text x="60" y="172" class="node-sub">SceneViewer</text>
+  <text x="60" y="188" class="node-sub">(toonz)</text>
+
+  <line x1="198" y1="166" x2="224" y2="166" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="228" y="130" width="176" height="72" class="box-accent"/>
+  <text x="240" y="154" class="node-title-accent">TInputManager</text>
+  <text x="240" y="172" class="node-sub">SmoothStroke &amp; TTool</text>
+  <text x="240" y="188" class="node-sub">(tnztools)</text>
+
+  <line x1="404" y1="166" x2="430" y2="166" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="434" y="130" width="184" height="72" class="box"/>
+  <text x="446" y="154" class="node-title">TXshSimpleLevel</text>
+  <text x="446" y="172" class="node-sub">TStroke / TRasterCM32</text>
+  <text x="446" y="188" class="node-sub">+ TUndoManager push</text>
+
+  <line x1="618" y1="166" x2="644" y2="166" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="648" y="130" width="172" height="72" class="box-accent"/>
+  <text x="660" y="154" class="node-title-accent">TApp Handles</text>
+  <text x="660" y="172" class="node-sub">notifyImageChanged()</text>
+  <text x="660" y="188" class="node-sub">Qt Signal Broadcast</text>
+
+  <line x1="820" y1="166" x2="846" y2="166" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="850" y="130" width="194" height="72" class="box"/>
+  <text x="862" y="154" class="node-title">Stage::visit()</text>
+  <text x="862" y="172" class="node-sub">StageBuilder · Z-Sort</text>
+  <text x="862" y="188" class="node-sub">OpenGl / RasterPainter</text>
+
+  <line x1="1044" y1="166" x2="1070" y2="166" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="1074" y="130" width="158" height="72" class="box"/>
+  <text x="1086" y="154" class="node-title">Canvas Redraw</text>
+  <text x="1086" y="172" class="node-sub">SceneViewer paintGL</text>
+  <text x="1086" y="188" class="node-sub">+ Xsheet/Palette sync</text>
+
+  <line x1="48" y1="234" x2="1232" y2="234" class="hairline"/>
+
+  <!-- LANE 2: FX DAG Evaluation -->
+  <text x="48" y="264" class="lane-title">02 · FOUR-STAGE FX DAG EVALUATION &amp; CACHE PIPELINE (tnzbase / tnzstdfx / toonzqt)</text>
+
+  <rect x="48" y="280" width="170" height="72" class="box"/>
+  <text x="60" y="304" class="node-title">FxDag Graph</text>
+  <text x="60" y="322" class="node-sub">TColumnFx -> FX Chain</text>
+  <text x="60" y="338" class="node-sub">-> TXsheetFx -> Output</text>
+
+  <line x1="218" y1="316" x2="244" y2="316" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="248" y="280" width="166" height="72" class="box"/>
+  <text x="260" y="304" class="node-title">1. doGetBBox()</text>
+  <text x="260" y="322" class="node-sub">Compute valid ROI</text>
+  <text x="260" y="338" class="node-sub">affine &amp; crop bounds</text>
+
+  <line x1="414" y1="316" x2="440" y2="316" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="444" y="280" width="176" height="72" class="box"/>
+  <text x="456" y="304" class="node-title">2. doDryCompute()</text>
+  <text x="456" y="322" class="node-sub">Dry-run cost &amp; alias</text>
+  <text x="456" y="338" class="node-sub">dependency planning</text>
+
+  <line x1="620" y1="316" x2="646" y2="316" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="650" y="280" width="184" height="72" class="box-accent"/>
+  <text x="662" y="304" class="node-title-accent">3. PassiveCache</text>
+  <text x="662" y="322" class="node-sub">TPassiveCacheManager</text>
+  <text x="662" y="338" class="node-sub">getAlias() hit / miss</text>
+
+  <line x1="834" y1="316" x2="860" y2="316" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="864" y="280" width="194" height="72" class="box-accent"/>
+  <text x="876" y="304" class="node-title-accent">4. doCompute()</text>
+  <text x="876" y="322" class="node-sub">CPU Tile / GLSL ShaderFx</text>
+  <text x="876" y="338" class="node-sub">/ C ABI External .plugin</text>
+
+  <line x1="1058" y1="316" x2="1084" y2="316" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="1088" y="280" width="144" height="72" class="box"/>
+  <text x="1100" y="304" class="node-title">TRaster32/64</text>
+  <text x="1100" y="322" class="node-sub">Composited Frame</text>
+  <text x="1100" y="338" class="node-sub">-> Preview / Disk</text>
+
+  <line x1="48" y1="384" x2="1232" y2="384" class="hairline"/>
+
+  <!-- LANE 3: Distributed Render Farm & Headless CLI -->
+  <text x="48" y="414" class="lane-title">03 · HEADLESS BATCH RENDERING &amp; DISTRIBUTED FARM PIPELINE (toonzfarm / tcomposer / image)</text>
+
+  <rect x="48" y="430" width="168" height="72" class="box"/>
+  <text x="60" y="454" class="node-title">BatchesController</text>
+  <text x="60" y="472" class="node-sub">OpenToonz UI Queue</text>
+  <text x="60" y="488" class="node-sub">TFarmTaskGroup</text>
+
+  <line x1="216" y1="466" x2="242" y2="466" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="246" y="430" width="178" height="72" class="box-accent"/>
+  <text x="258" y="454" class="node-title-accent">TFarmController</text>
+  <text x="258" y="472" class="node-sub">TCP Text RPC · Chunking</text>
+  <text x="258" y="488" class="node-sub">Retry &amp; Dependency DAG</text>
+
+  <line x1="424" y1="466" x2="450" y2="466" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="454" y="430" width="166" height="72" class="box"/>
+  <text x="466" y="454" class="node-title">TFarmServer</text>
+  <text x="466" y="472" class="node-sub">Worker Node Daemon</text>
+  <text x="466" y="488" class="node-sub">QProcess Dispatcher</text>
+
+  <line x1="620" y1="466" x2="646" y2="466" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="650" y="430" width="176" height="72" class="box-accent"/>
+  <text x="662" y="454" class="node-title-accent">tcomposer (EXE)</text>
+  <text x="662" y="472" class="node-sub">Isolated Process</text>
+  <text x="662" y="488" class="node-sub">Loads .tnz Scene</text>
+
+  <line x1="826" y1="466" x2="852" y2="466" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="856" y="430" width="180" height="72" class="box"/>
+  <text x="868" y="454" class="node-title">MovieRenderer</text>
+  <text x="868" y="472" class="node-sub">TRenderer Thread Pool</text>
+  <text x="868" y="488" class="node-sub">Calls FX DAG (Lane 02)</text>
+
+  <line x1="1036" y1="466" x2="1062" y2="466" class="flow" marker-end="url(#arr)"/>
+
+  <rect x="1066" y="430" width="166" height="72" class="box"/>
+  <text x="1078" y="454" class="node-title">TLevelWriter</text>
+  <text x="1078" y="472" class="node-sub">PNG / TLV / EXR Frames</text>
+  <text x="1078" y="488" class="node-sub">or FFmpeg QProcess</text>
+
+  <!-- Progress feedback arrow from tcomposer back to TFarmController -->
+  <path d="M 738 502 L 738 532 L 335 532 L 335 506" class="flow-gray" marker-end="url(#arr-gray)"/>
+  <text x="456" y="548" class="meta">Progress &amp; completion callback via -farm / -id (TFarmProxy TCP RPC)</text>
+
+  <text x="48" y="592" class="meta">Note: Without an external controller, BatchesController falls back to in-process MyLocalController / TaskRunner; headless Linux uses QT_QPA_PLATFORM=offscreen.</text>
+</svg>
