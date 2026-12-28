@@ -234,8 +234,6 @@ flowchart LR
     TNZCORE --> TFARM
     TNZBASE --> TFARM
     TOONZLIB --> TFARM
-    TNZCORE --> IMAGE
-    TNZBASE --> IMAGE
     TOONZLIB --> APP
     COLORFX --> APP
     TNZEXT --> APP
@@ -309,9 +307,9 @@ class TStroke
 class TRegion
 class TTextureMesh
 
-TSmartHolderT --|> TSmartPointerConstT
-TSmartPointerConstT --|> TSmartPointerT
-TSmartPointerT --|> TDerivedSmartPointerT
+TSmartHolderT <|-- TSmartPointerConstT
+TSmartPointerConstT <|-- TSmartPointerT
+TSmartPointerT <|-- TDerivedSmartPointerT
 TSmartPointerT ..> TSmartObject : refcount
 TSmartObject <|-- TImage
 TSmartObject <|-- TRaster

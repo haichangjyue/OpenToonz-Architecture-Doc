@@ -1073,6 +1073,8 @@ bool setCellsSafe(TXsheet *xsh, TXsheetHandle *xshHandle,
 
 #### 6.1.2 修改关卡帧图像与资源脏标记
 
+> 注：以下示例按对应头文件与源码签名核对，仅作调用流程示意，未经独立编译验证。
+
 ```cpp
 #include "toonz/txshsimplelevel.h"
 #include "toonz/txshlevelhandle.h"
@@ -1097,8 +1099,7 @@ void modifyFrameSafe(TXshSimpleLevel *sl, const TFrameId &fid,
   // ... 绘制/修改 ...
 
   sl->setFrame(fid, img);        // 写回 ImageManager，并维护 rasterized/filled 派生 ID
-  sl->touchFrame(fid);           // 置 dirty、记录 TContentHistory、使派生图像 ID 失效
-  sl->invalidateFrame(fid);      // 使底图 ImageManager 条目失效，强制下次重建
+  sl->touchFrame(fid);           // 置 dirty、记录 TContentHistory、使派生缓存失效
   texture_utils::invalidateTexture(sl, fid); // 使 OpenGL 纹理缓存失效
 
   if (levelHandle) levelHandle->notifyLevelChange();
@@ -1109,7 +1110,8 @@ void modifyFrameSafe(TXshSimpleLevel *sl, const TFrameId &fid,
 
 要点：
 
-- `setFrame` 只更新 `m_frames` 与图像缓存绑定，**不会自动设置 dirty flag**；必须调用 `setDirtyFlag(true)` 或 `touchFrame(fid)`。`touchFrame` 还会写 ContentHistory，适合绘制/修改类操作；如果只是加载或程序生成新关卡，`setDirtyFlag(true)` 即可。
+- `setFrame` 只更新 `m_frames` 与图像缓存绑定，**不会自动设置 dirty flag**；必须调用 `setDirtyFlag(true)` 或 `touchFrame(fid)`。`touchFrame(fid)`（`txshsimplelevel.cpp:313-331`）会置 `dirty` 标志、写入 `TContentHistory` 并使 `rasterized`/`filled` 派生缓存失效，适合绘制/修改类操作；如果只是加载或程序生成新关卡，`setDirtyFlag(true)` 即可。
+- **切勿在 `setFrame` + `touchFrame` 之后调用 `sl->invalidateFrame(fid)`**：`TXshSimpleLevel::invalidateFrame`（`txshsimplelevel.cpp:1868-1871`）直接转发至 `ImageManager::invalidate`（`imagemanager.cpp:426-441`），会将 `builder->m_cached = builder->m_modified = false` 并调用 `TImageCache::instance()->remove(id)`，导致刚写入的内存修改被丢弃。`invalidateFrame` 仅适用于磁盘源文件被外部修改时强制重载。
 - 直接修改缓存的 `TImageP` 前必须使用 `toBeModified` 语义；若 `ImageManager` 中当前条目已缓存为未修改状态，`getFrame(fid, false)` 返回的图像不应被修改。
 - 若修改的是调色板（`TPalette`/`TColorStyle`），应调用 `TPaletteHandle::notifyColorStyleChanged()` 或 `notifyPaletteChanged()`，并确保调色板 `getDirtyFlag()` 为 true（`TPaletteHandle::notifyColorStyleChanged` 在 `setDirtyFlag=true` 时会置位）；`TXshSimpleLevel::onPaletteChanged()` 会进一步失效 rasterized/filled 图像与纹理缓存（由上层 `TApp` 在调色板变化时调用），自己直接改调色板时需手工处理。
 - 对 `TXshPaletteLevel`，修改 `getPalette()` 后同样要置调色板 dirty 并触发 `notifyLevelChange()`/`notifyPaletteChanged()`。

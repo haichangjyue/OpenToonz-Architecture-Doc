@@ -19,8 +19,8 @@
 | 08 | 算法专题 A2：`.tlv` 色板联动与 `TPixelCM32` 抗锯齿上色 | `08-algo-tlv-palette-and-antialiased-fill.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 432 行 / 43.4 KB / 4 Mermaid / 23/23 路径核验 |
 | 09 | 算法专题 A3：Plastic 骨骼与三角网格实时变形 | `09-algo-plastic-mesh-deformation.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 495 行 / 51.0 KB / 2 Mermaid / 25/25 路径核验 |
 | 10 | 格式规范 B1：`.tnz` 场景 XML 与 `.tpl` 调色板规范 | `10-format-tnz-and-tpl-spec.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 847 行 / 51.5 KB / 2 Mermaid / 34/34 路径核验 |
-| 11 | 格式规范 B2：`.tlv` 与 `.pli` 二进制格式规范 | `11-format-tlv-and-pli-binary-spec.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 593 行 / 49.0 KB / 2 Mermaid / 15/15 路径核验 + hex 实证 |
-| B3 | Python 解析工具库与实测套件 (`pyopentoonz`) | `tools/pyopentoonz/` | Antigravity (`self` 子代理) | ✅ 已完成 | 零外部依赖 + 纯 Python LZO1X-1；18/18 测试通过（9 `.tpl` + 84 `.pli` + 真机 `.tnz`/`.tlv` 实测） |
+| 11 | 格式规范 B2：`.tlv` 与 `.pli` 二进制格式规范 | `11-format-tlv-and-pli-binary-spec.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 593 行 / 49.0 KB / 1 Mermaid / 15/15 路径核验 + hex 实证 |
+| B3 | Python 解析工具库与实测套件 (`pyopentoonz`) | `tools/pyopentoonz/` | Antigravity (`self` 子代理) | ✅ 已完成 | 零外部依赖 + 纯 Python LZO1X-1；23/23 测试通过（9 `.tpl` + 84 `.pli` + 真机 `.tnz`/`.tlv` 实测） |
 | 12 | 算法专题 P3-1：矢量平面图与自动区域识别 | `12-algo-vector-regions-and-planar-graph.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 460 行 / 44.1 KB / 3 Mermaid / 14/14 路径核验 |
 | 13 | 算法专题 P3-2：矢量自动补间引擎 (`TInbetween`) | `13-algo-vector-inbetweening.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 351 行 / 35.8 KB / 2 Mermaid / 14/14 路径核验 |
 | 14 | 算法专题 P3-3：手绘输入平滑与 MyPaint 笔刷引擎 | `14-algo-input-smoothing-and-mypaint-brush.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 462 行 / 42.3 KB / 2 Mermaid / 16/16 路径核验 |

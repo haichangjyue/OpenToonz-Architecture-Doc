@@ -284,6 +284,68 @@ class TestTnzScene(unittest.TestCase):
         # History concatenation
         self.assertIn("Added Blur01", sc.history)
 
+    def test_sound_text_column_and_level(self) -> None:
+        # Exact QA repro
+        repro = (
+            '<tnz><xsheet><columns>'
+            '<soundTextColumn id="1"><cells>'
+            '<cell>"0-5" 1 <soundTextLevel id="2"></soundTextLevel></cell>'
+            '</cells></soundTextColumn>'
+            '</columns></xsheet></tnz>'
+        )
+        sc = parse_tnz_str(repro)
+        self.assertEqual(len(sc.xsheet.columns), 1)
+        col = sc.xsheet.columns[0]
+        self.assertEqual(col.column_type, "soundTextColumn")
+        self.assertEqual(len(col.cell_runs), 1)
+        self.assertEqual(col.cell_runs[0].start_row, 0)
+        self.assertEqual(col.cell_runs[0].count, 6)
+        self.assertEqual(col.cell_runs[0].level_id, 2)
+        self.assertEqual(col.cell_runs[0].start_fid, "1")
+        expanded = col.expand_cells()
+        self.assertEqual([(e.row, e.level_id, e.fid) for e in expanded], [(r, 2, "1") for r in range(6)])
+        lvl = sc.get_level_by_id(2)
+        self.assertIsNotNone(lvl)
+        assert lvl is not None
+        self.assertEqual(lvl.tag, "soundTextLevel")
+        self.assertEqual(lvl.level_type, "SND_TXT_XSHLEVEL")
+
+        # Full soundTextLevel with <frame> entries and single-row + range cells
+        full = """
+<tnz version="71.1">
+  <levelSet>
+    <levels>
+      <soundTextLevel id="2">
+        DialogueText
+        <frame>"Hello world"</frame>
+        <frame>Bye</frame>
+        <type>textSound</type>
+      </soundTextLevel>
+    </levels>
+  </levelSet>
+  <xsheet>
+    <columns>
+      <soundTextColumn id="1">
+        <cells>
+          <cell>0 1 <soundTextLevel id="2"/></cell>
+          <cell>"1-3" 2 <soundTextLevel id="2"/></cell>
+        </cells>
+      </soundTextColumn>
+    </columns>
+  </xsheet>
+</tnz>
+"""
+        sc2 = parse_tnz_str(full)
+        lvl2 = sc2.get_level_by_id(2)
+        assert lvl2 is not None
+        self.assertEqual(lvl2.name, "DialogueText")
+        self.assertEqual(lvl2.frames_text, ["Hello world", "Bye"])
+        exp2 = sc2.xsheet.columns[0].expand_cells()
+        self.assertEqual(
+            [(e.row, e.level_id, e.fid) for e in exp2],
+            [(0, 2, "1"), (1, 2, "2"), (2, 2, "2"), (3, 2, "2")],
+        )
+
 
 class TestTStreamEdgeCases(unittest.TestCase):
     def test_unescaped_amp_lt_adjacent_quotes_and_bare_attrs(self) -> None:
@@ -326,6 +388,15 @@ class TestTStreamEdgeCases(unittest.TestCase):
             assert tag is not None and tag.name == "path"
             self.assertEqual(r.read_filepath(), expected)
             r.match_end_tag()
+
+    def test_literal_lt_with_space_not_parsed_as_tag(self) -> None:
+        node = parse_tstream("<root><expr>x < 10 and y > 5</expr></root>")
+        self.assertEqual(node.tag, "root")
+        self.assertEqual(len(node.children), 1)
+        expr = node.children[0]
+        assert not isinstance(expr, str)
+        self.assertEqual(expr.tag, "expr")
+        self.assertEqual(expr.children, ["x", "<", "10", "and", "y", ">", "5"])
 
 
 if __name__ == "__main__":

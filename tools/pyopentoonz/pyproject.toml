@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Lightweight, zero-dependency Python 3 parser library for OpenToonz file formats (.tnz, .tpl, .pli, .tlv, .tzp/.tzu/.plt)"
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "BSD-3-Clause" }
+license = { text = "MIT" }
 authors = [
     { name = "OpenToonz Documentation Contributors" }
 ]

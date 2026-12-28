@@ -2,7 +2,7 @@
 
 > **基线版本**：官方仓库 `opentoonz/opentoonz` `master` / `nightly`（Commit `376c65e`）  
 > **代码规模**：`toonz/sources/` 下共 **2,282 个** C/C++/Objective-C++ 源文件，合计 **905,516 行**代码  
-> **文档范围**：串联 `01`～`06` 六大核心子系统深度文档，提供全局分层架构、精确 CMake 依赖 DAG、跨子系统端到端数据流与二次开发决策矩阵。
+> **文档范围**：串联 `01`～`06` 六大核心子系统、`07`～`09`/`12`～`14` 核心算法专题、`10`～`11` 专属文件格式规范与 `tools/pyopentoonz` 工具库，提供全局分层架构、精确 CMake 依赖 DAG、跨子系统端到端数据流与二次开发决策矩阵。
 
 ---
 
@@ -47,14 +47,17 @@ OpenToonz 的主构建入口位于 `toonz/sources/CMakeLists.txt`，各模块按
 
 ```mermaid
 flowchart TB
-    subgraph L6["L6 · 独立进程、渲染农场与系统扩展"]
-        OpenToonz["OpenToonz 主程序 (toonz + stopmotion)"]
+    subgraph L6["L6 · 独立渲染进程、渲染农场与系统扩展"]
         tcomposer["tcomposer (无头场景渲染器)"]
         tcleanup["tcleanup (批处理清稿器)"]
         tconverter["tconverter (格式转换器)"]
         farmctl["tfarmcontroller / tfarmserver"]
         t32["t32bitsrv (32位IPC桥)"]
         preview["toonzpreview (Win COM缩略图)"]
+    end
+
+    subgraph L5["L5 · 主应用程序壳"]
+        OpenToonz["OpenToonz 主程序 (toonz + stopmotion)"]
     end
 
     subgraph L4["L4 · 交互工具与通用 Qt 控件层"]
@@ -98,6 +101,7 @@ flowchart TB
     tfarm --> tnzext
 
     toonzqt --> toonzlib
+    toonzqt --> tnzext
     toonzqt --> sound
     tnztools --> toonzqt
     tnztools --> toonzlib
@@ -105,6 +109,7 @@ flowchart TB
 
     OpenToonz --> tnztools
     OpenToonz --> toonzqt
+    OpenToonz --> toonzlib
     OpenToonz --> stdfx
     OpenToonz --> colorfx
     OpenToonz --> image
@@ -113,6 +118,7 @@ flowchart TB
     OpenToonz -. "仅 macOS" .-> mdf
 
     tcomposer --> toonzqt
+    tcomposer --> toonzlib
     tcomposer --> stdfx
     tcomposer --> colorfx
     tcomposer --> image
@@ -133,7 +139,7 @@ flowchart TB
 
 在 90 万行规模的 C++ 工程中，OpenToonz 通过以下 4 种显式解耦模式保持了构建图的严格无环性：
 
-1. **反向桥接接口（`TTool::Application` / `TTool::Viewer`）**：`tnztools` 不依赖 `toonz` 主程序；而是定义抽象接口 `TTool::Application`（`TApplication`）和 `TTool::Viewer`，在运行时由 `toonz` 层的全局单例 `TApp` 与画布控件 `SceneViewer` 实现并注入。
+1. **反向桥接接口（`TTool::Application` / `TToolViewer`）**：`tnztools` 不依赖 `toonz` 主程序；而是定义抽象接口 `TTool::Application`（`TApplication`）和顶层视口抽象类 `TToolViewer`（通过 `GLInvalidateRect()` / `GLInvalidateAll()` 驱动重绘），在运行时由 `toonz` 层的全局单例 `TApp` 与画布控件 `SceneViewer` 实现并注入。
 2. **Handle 观察者总线（`toonzlib` -> `toonzqt` / `toonz`）**：领域模型层 `toonzlib` 定义了一组轻量级 `QObject` 句柄（`TSceneHandle`、`TXsheetHandle`、`TXshLevelHandle`、`TPaletteHandle`、`TObjectHandle`、`TFrameHandle`、`TFxHandle`），由 `TApp` 统一持有。模型与工具层只需调用 `notify*Changed()`，所有 UI 面板通过 Qt 信号槽懒连接（`showEvent`/`hideEvent`）完成同步，彻底消除模型层对 UI 类的反向引用。
 3. **静态工厂与启动期集中注册**：`tnzcore` / `tnzbase` 仅持有抽象基类（`TFx`、`TColorStyle`、`TImageReader`、`TLevelReader`、`TSoundTrackReader`），具体实现分布在 `tnzstdfx`、`colorfx`、`image`、`sound` 中，在 `main.cpp` 启动阶段调用 `initImageIo()`、`initSoundIo()`、`initStdFx()`、`initColorFx()` 注入全局注册表。
 4. **纯 C ABI 隔离外部插件**：外部 `.plugin` 特效模块（见仓库根目录 `plugins/`）完全不链接 `tnzcore` 或 `toonzlib`，仅通过 `toonz/sources/toonzqt/toonz_plugin.h`、`toonz_hostif.h`、`toonz_params.h` 定义的纯 C 函数表与 `toonzqt/pluginhost.cpp` 宿主交互。
@@ -150,7 +156,7 @@ flowchart TB
 | 以为 `Stage` 渲染有独立的 `Stage::VectorPainter` | 源码中**不存在 `Stage::VectorPainter`**；矢量图与光栅图统一由 `Stage::RasterPainter` / `OpenGlPainter` 的 `onVectorImage()` 等虚方法分派绘制。 | `02-scene-and-animation-engine.md` |
 | 以为外部 FX 插件宿主在 `stdfx` 或 `toonzlib` | 外部 C ABI 插件宿主实际位于 **`toonzqt/pluginhost.{h,cpp}`**，以便直接复用 Qt 动态库加载与参数 UI 绑定。 | `03-fx-and-media-io.md` |
 | 以为 OpenToonz 链接了 `libavcodec` / `libavformat` | FFmpeg 编解码（`image/ffmpeg/`、`sound/ffmpeg/`）**并非静态/动态链接 `libav*`**，而是通过 `QProcess` 调用外部 `ffmpeg` / `ffprobe` 可执行文件。 | `03-fx-and-media-io.md` |
-| 以为 `mousedragfilter` 是跨平台手绘防抖平滑库 | `mousedragfilter` **仅在 macOS 构建**（Objective-C++，67 行），用于修补 Qt/macOS 拖拽事件异常；真正的笔画采样与平滑管线在 `tnztools` 内部的 `TInputManager` / `TInputModifier` / `SmoothStroke`。 | `04-interactive-tools.md` |
+| 以为 `mousedragfilter` 是跨平台手绘防抖平滑库 | `mousedragfilter` **仅在 macOS 构建**（Objective-C++，67 行），用于修补 Qt/macOS 拖拽事件异常；真正的笔画采样与平滑管线在 `tnztools` 内部的 `TInputManager` / `TInputModifier` / `TModifierSmooth`。 | `04-interactive-tools.md` |
 | 以为 `toonzfarm/tfarmclient` 是农场客户端 UI | `tfarmclient` 是**未接入 CMake 的遗留代码**；现行农场 UI 直接集成在主程序 `toonz` 的 `BatchesController` / `TasksViewer` / `BatchServersViewer` 中，且内置本地无控制器回退模式。 | `06-render-farm-and-cli-tools.md` |
 | 以为 `toonzpreview` 是场景预览渲染器 | `toonzpreview` 仅在 Windows 下构建，是一个 **Windows Explorer COM 缩略图扩展 DLL**（`IThumbnailProvider`）。 | `06-render-farm-and-cli-tools.md` |
 | 以为 `stopmotion` 是独立动态库 | `stopmotion/` 无独立 `CMakeLists.txt`，在 64 位构建中**直接编入 `OpenToonz` 主程序**（依赖 OpenCV + TurboJPEG + `Qt5::SerialPort` + 可选 Canon EDSDK）。 | `05-ui-and-application-shell.md` |
@@ -197,7 +203,7 @@ sequenceDiagram
     Tool->>Model: 写入 TStroke / TRasterCM32 修改当前帧图像
     Tool->>Undo: TUndoManager::manager()->add(TToolUndo)
     Tool->>Bus: notifyImageChanged() / notifyLevelChanged()
-    Tool->>SV: TTool::Viewer::invalidate(bbox)
+    Tool->>SV: TTool::invalidate(bbox) -> TToolViewer::GLInvalidateRect(bbox)
     SV->>Stage: paintGL() -> Stage::visit(visitor, scene, xsheet, frame)
     Stage->>Model: StageBuilder 遍历层级/SubXsheet/洋葱皮 -> 从 ImageManager 取帧
     Stage-->>SV: OpenGlPainter 合成输出到画布（同时 Xsheet/Palette 等面板响应信号刷新）
@@ -247,9 +253,23 @@ sequenceDiagram
 
 ## 6. 全系列文档导航
 
+### 核心子系统架构（01–06）
 - **[01 - 基础内核与图形基座](01-foundation-core.md)**：`tnzcore` / `tnzbase` / `tnzext` / `common` / `include`
 - **[02 - 场景与动画核心引擎](02-scene-and-animation-engine.md)**：`toonzlib`（场景、Xsheet、Level、Stage、Palette、Undo、Handles）
 - **[03 - 特效节点图与媒体 I/O 管线](03-fx-and-media-io.md)**：`stdfx` / `colorfx` / `image` / `sound` / `plugins`
 - **[04 - 交互工具体系与手绘引擎](04-interactive-tools.md)**：`tnztools` / `mousedragfilter`
 - **[05 - UI 框架与主应用工作区](05-ui-and-application-shell.md)**：`toonzqt` / `toonz` / `stopmotion`
 - **[06 - 渲染农场与独立工具链](06-render-farm-and-cli-tools.md)**：`toonzfarm` / `tcomposer` / `tcleanupper` / `tconverter` / `t32bitsrv` / `toonzpreview`
+
+### 核心算法深潜专题（07–09, 12–14）
+- **[07 - 扫描清稿与中线矢量化引擎](07-algo-cleanup-and-centerline-vectorization.md)**：`TCleanupper` / `tcenterlinepolygonizer` / `tcenterlineskeletonizer`
+- **[08 - `.tlv` 色板联动与 `TPixelCM32` 抗锯齿上色引擎](08-algo-tlv-palette-and-antialiased-fill.md)**：`TPixelCM32` / `tropcm` / `AreaFiller` / `Autoclose`
+- **[09 - Plastic 骨骼与三角网格实时变形数学原理](09-algo-plastic-mesh-deformation.md)**：`tcg::gluTriangulate` / `PlasticDeformer` / `SuperLU` / `MeshTexturizer`
+- **[12 - 矢量平面图、自动区域识别与三角化渲染引擎](12-algo-vector-regions-and-planar-graph.md)**：`tcomputeregions` / `TRegion` / `TL2LAutocloser` / `TglTessellator`
+- **[13 - 矢量自动补间引擎 (`TInbetween`)](13-algo-vector-inbetweening.md)**：`TInbetween` / 全局仿射枢轴 / 角点匹配 / 缓动公式
+- **[14 - 手绘输入平滑管线与 MyPaint 笔刷引擎](14-algo-input-smoothing-and-mypaint-brush.md)**：`TInputManager` / `TTrack` / `TModifierSmooth` / `MyPaintToonzBrush`
+
+### 专属文件格式规范与 Python 解析库（10–11, Tool）
+- **[10 - `.tnz` 场景 XML 与 `.tpl` 调色板格式规范](10-format-tnz-and-tpl-spec.md)**：`TIStream` / `TOStream` / `.tnz` v71.1 / `.tpl`
+- **[11 - `.tlv` 与 `.pli` 二进制格式规范](11-format-tlv-and-pli-binary-spec.md)**：`TLV10B1a`..`TLV15B1a` / LZO1X-1 / `.tzp` TIFF Tag / `.pli` (`PLIM`)
+- **[`pyopentoonz` 零依赖 Python 3 解析库与 CLI](tools/pyopentoonz/README.md)**：纯 Python 3 标准库实现，覆盖 `.tnz` / `.tpl` / `.pli` / `.tlv` / `.tzp`

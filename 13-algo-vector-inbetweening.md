@@ -1,6 +1,6 @@
 # OpenToonz 矢量自动补间引擎（`TInbetween`）深度技术专著
 
-> 本文基于 OpenToonz 源码仓库（`/home/changjyue/projects/OpenToonz`）的直接静态剖析撰写，所有文件路径、类名、函数签名、常量阈值与数学公式均已逐行核验。核心分析覆盖 `toonz/sources/include/tinbetween.h`、`toonz/sources/common/tvrender/tinbetween.cpp`、`toonz/sources/toonz/filmstripcommand.cpp`、`toonz/sources/toonz/filmstrip.cpp`、`toonz/sources/toonz/inbetweencommand.cpp`、`toonz/sources/common/tvectorimage/tstroke.cpp` 及 `toonz/sources/common/tvectorimage/tvectorimage.cpp`。
+> 本文基于 OpenToonz 源码仓库（`opentoonz/opentoonz@376c65e`）的直接静态剖析撰写，所有文件路径、类名、函数签名、常量阈值与数学公式均已逐行核验。核心分析覆盖 `toonz/sources/include/tinbetween.h`、`toonz/sources/common/tvrender/tinbetween.cpp`、`toonz/sources/toonz/filmstripcommand.cpp`、`toonz/sources/toonz/filmstrip.cpp`、`toonz/sources/toonz/inbetweencommand.cpp`、`toonz/sources/common/tvectorimage/tstroke.cpp` 及 `toonz/sources/common/tvectorimage/tvectorimage.cpp`。
 
 ---
 

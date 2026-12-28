@@ -85,7 +85,7 @@ EndTag      ::= '<' Whitespace* '/' Whitespace* Ident Whitespace* '>'
 | `int` | 十进制整数 + 空格 `" "` | 标准 `std::istream >> int` | `tstream.cpp:365`, `894` |
 | `double` | 默认精度下若 `areAlmostEqual(v, 0)` 则归零为 `0` 后加空格；若 `setFullPrecision(true)` 则使用 `classic` locale + `max_digits10` 精度无损写出 | `std::istream >> double`，兼容标准库将 subnormal 误标 `failbit` 的情况 | `tstream.cpp:378-395`, `901-913` |
 | `std::string` / `QString` / `std::wstring` | 1. 空串写出 `"" `（含尾部空格）；<br>2. 若所有字符均满足 `iswalnum(c) \|\| c == '_' \|\| c == '%'` 且 ASCII 位于 `[32, 126]`，**不加引号**直接写出并附加空格 `" "`；<br>3. 否则用双引号包裹并调用 `escape(v)`，**注意：不附加尾部空格！** | 跳过空白后：<br>1. 若首字符为 `"`，读取至未转义的 `"`（`\"`/`\\`/`\'` 还原，其他 `\x` 保留两字符）；<br>2. 否则读首字符，并继续贪婪读取满足 `isalnum(c) \|\| c=='_' \|\| c=='&' \|\| c=='#' \|\| c==';' \|\| c=='%'` 的字符 | `tstream.cpp:399-480`, `924-995` |
-| `TFilePath` | 转为 `std::wstring` 走字符串写出规则 | 若以 `"` 开头：读取至未转义的 `"`，**但保留所有反斜杠 `\` 原样写入路径字符串**（`escapeChar` 仅防 `\"` 提前结束）；否则仅接受 `isalnum(c) \|\| c=='%' \|\| c=='_'` | `tstream.cpp:484`, `1039-1071` |
+| `TFilePath` | 转为 `std::wstring` 走字符串写出规则（会转义 `\\` 与 `\"`） | 若以 `"` 开头：读取至未转义的 `"`，**不剥离反斜杠 `\`**（`escapeChar` 仅防 `\"` 提前结束）；否则仅接受 `isalnum(c) \|\| c=='%' \|\| c=='_'` | `tstream.cpp:464-466`, `1103-1135` |
 | `TPixel32` / `TPixel64` | 4 个十进制整数 `r g b m `（`0-255` 或 `0-65535`，空格分隔） | 连续读取 4 个 `int` 并赋给 `r, g, b, m` | `tstream.cpp:490-507`, `1015-1035` |
 | `TPoint` / `TPointD` / `TRect` | 调用方显式逐分量 `os << p.x << p.y` 或 `x0 y0 x1 y1` | 调用方逐分量 `is >> x >> y` | 见各业务类 `saveData` |
 | `TPersist *` | 首次：`<tag id='N'>\n  ...\n</tag>\n`；<br>复用：`<tag id='N'/>`（无换行） | 查 `m_table[id]`：未命中则 `TPersistFactory::create(tagName)` + 注册表项 + `loadData()`；已命中则要求必须为自闭合 `BeginEndTag` 并返回已有指针 | `tstream.cpp:594-615`, `1082-1122` |
@@ -109,7 +109,7 @@ EndTag      ::= '<' Whitespace* '/' Whitespace* Ident Whitespace* '>'
 | 5 | **标签名可含特殊情况（如数字开头）** | `matchIdent` 允许 `[0-9]` 开头 | 违反 XML NameStartChar 规范 |
 | 6 | **裸属性（无 `=...`）** | `matchTag()` 对缺失 `=` 的属性静默忽略 | 标准 XML 要求所有属性必须有 `="value"` |
 | 7 | **平台差异化的单引号转义** | `tstream.cpp:28-32`：`#if defined(LINUX) \|\| defined(FREEBSD)` 会转义 `'` 为 `\'`，Windows/macOS 不转义 | 跨平台保存的 `.tnz`/`.tpl` 中字符串/属性可能包含 `\'`，标准 XML 不会反斜杠反转义 |
-| 8 | **`TFilePath` 读取不剥离反斜杠** | `tstream.cpp:1045-1057` 保留引号内的 `\`（如 Windows 路径 `C:\foo\bar`） | 若解析器统一对所有引号串执行 C 反转义，会破坏未双写反斜杠的 Windows 路径 |
+| 8 | **`TFilePath` 写出转义而读取不剥离反斜杠** | `TOStream::operator<<(const TFilePath&)`（`tstream.cpp:464-466`）经字符串写出规则转义 `\\` 与 `\"`，但 `TIStream::operator>>(TFilePath&)`（`tstream.cpp:1103-1135`）读取引号串时不剥离 `\`（仅防 `\"` 提前结束） | 解析器读取 `TFilePath` 时需将 `\\` 与 `\"` 反转义，同时保留孤立的单个 `\`（兼容未双写反斜杠的 Windows 路径 `C:\foo\bar`） |
 
 ---
 
@@ -182,7 +182,7 @@ EndTag      ::= '<' Whitespace* '/' Whitespace* Ident Whitespace* '>'
 
 `<levelSet>` 包含一个 `<levels>` 块和若干递归的 `<folder name="...">` 块（目录中通过自闭合指针引用 `<level id='N'/>` 关联到 `<levels>` 中已定义的 Level 对象）。
 
-`<levels>` 下通过 `TPersist *` 多态写出，共有 4 种持久化 Level 标签：
+`<levels>` 下通过 `TPersist *` 多态写出，共有 5 种持久化 Level 标签：
 
 | 标签名 | C++ 类 | 内部结构与属性 | 源码位置 |
 | :--- | :--- | :--- | :--- |
@@ -190,6 +190,7 @@ EndTag      ::= '<' Whitespace* '/' Whitespace* Ident Whitespace* '>'
 | `<childLevel id='N'>` | `TXshChildLevel` | 内嵌一个完整的 `<xsheet id='M'>...</xsheet>` + `<name>wstring</name>`（即子场景 Sub-Xsheet） | `txshchildlevel.cpp:18, 41-62` |
 | `<soundLevel id='N'>` | `TXshSoundLevel` | 裸字符串 `name` + `<type>sound</type>` + `<path>TFilePath</path>` | `txshsoundlevel.cpp:17, 109-145` |
 | `<paletteLevel id='N'>` | `TXshPaletteLevel` | `<path>TFilePath</path>` + `<name>wstring</name>` | `txshpalettelevel.cpp:15, 49-71` |
+| `<soundTextLevel id='N'>` | `TXshSoundTextLevel` | 裸字符串 `name` + 若干 `<frame>wstring</frame>`（逐帧文本对白）+ `<type>textSound</type>` | `txshsoundtextlevel.cpp:10, 44-79` |
 
 > **路径别名（Project Folder Aliases）**：`<path>` 中的 `TFilePath` 常以 `+` 开头表示项目相对路径，例如 `+drawings/A.tlv`、`+inputs/...`、`+extras/...`、`+palettes/...`、`+outputs/...`、`+scenes/...`，解析时需结合场景所属 `*_otprj.xml` 工程目录映射展开。另注：`TXshZeraryFxLevel` 不出现在 `<levelSet>` 中，而是由 `<zeraryFxColumn>` 内部自动创建持有。
 
@@ -208,7 +209,7 @@ EndTag      ::= '<' Whitespace* '/' Whitespace* Ident Whitespace* '>'
 
 #### `<columns>` 中的全部 6 种列类型
 
-所有列均共用 `<status>` 整型位掩码（`toonz/sources/include/toonz/txshcolumn.h:76-82`）：
+多数列（`levelColumn` / `zeraryFxColumn` / `meshColumn` 的 `<status>` 与 `soundColumn` 的裸整数）使用 `TXshColumn` 整型位掩码（`toonz/sources/include/toonz/txshcolumn.h:76-82`）：
 - `0x01`：`eCamstandVisible`（工作台可见）
 - `0x02`：`ePreviewVisible`（预览/渲染可见）
 - `0x08`：`eLocked`（列锁定）
@@ -218,11 +219,11 @@ EndTag      ::= '<' Whitespace* '/' Whitespace* Ident Whitespace* '>'
 | 列标签 | C++ 类 | 内部子标签与单元格编码 | 源码位置 |
 | :--- | :--- | :--- | :--- |
 | `<levelColumn id='N'>` | `TXshLevelColumn` | `<status>`、可选 `<camerastand_opacity>`（`< 255` 时写出）、可选 `<filter_color_id>`（`!= 0` 时写出）、`<cells>`、`<fx><levelColumnFx id='M'>...</levelColumnFx></fx>`、可选 `<cellMarks>` | `txshlevelcolumn.cpp:106-248, 375` |
-| `<paletteColumn id='N'>` | `TXshPaletteColumn` | `<status>`、`<cells>`（同 `levelColumn` 的 RLE 编码，引用 `<paletteLevel id='...'/>`）、`<fx>`、可选 `<cellMarks>` | `txshpalettecolumn.cpp:51-117` |
+| `<paletteColumn id='N'>` | `TXshPaletteColumn` | `<cells>`（同 `levelColumn` 的 RLE 编码，引用 `<paletteLevel id='...'/>`）、`<fx>`、可选 `<cellMarks>`（注意：不序列化 `<status>`，`loadData` 遇未知标签抛异常） | `txshpalettecolumn.cpp:51-117` |
 | `<zeraryFxColumn id='N'>` | `TXshZeraryFxColumn` | 首个元素为 `<zeraryColumnFx id='M'>...</zeraryColumnFx>`，后接 `<status>`、`<cells>`（每条 `<cell>r n</cell>` 仅含起始行与持续行数）、可选 `<cellMarks>` | `txshzeraryfxcolumn.cpp:128-197` |
 | `<soundColumn id='N'>` | `TXshSoundColumn` | 裸浮点 `volume` + 裸整数 `levelCount` + `levelCount` 个 `<SoundCells>startOffset endOffset startFrame <soundLevel id='...'/></SoundCells>` + 裸整数 `status` + 可选 `<cellMarks>` | `txshsoundcolumn.cpp:47-65, 228-286` |
 | `<meshColumn id='N'>` | `TXshMeshColumn` | `<status>`、可选 `<camerastand_opacity>`、`<cells>`（同 `levelColumn`）、可选 `<cellMarks>` | `txshmeshcolumn.cpp:18, 82-205` |
-| `<soundTextColumn id='N'>` | `TXshSoundTextColumn` | `<status>`、`<cells>`（文本对白单元格）、可选 `<cellMarks>` | `txshsoundtextcolumn.cpp:70-163` |
+| `<soundTextColumn id='N'>` | `TXshSoundTextColumn` | `<cells>`（每条 `<cell>` 为单行 `r fidNumber <soundTextLevel id='...'/>` 或引号区间 `"fromR-toR" fidNumber <soundTextLevel id='...'/>`）、可选 `<cellMarks>`（不序列化 `<status>`） | `txshsoundtextcolumn.cpp:70-163` |
 
 #### `<cells>` 的稀疏 RLE + 等差数列压缩编码
 
@@ -708,7 +709,7 @@ flowchart LR
 
 ### 4.4 真实 `.tpl` 样例逐字段注解
 
-摘自 `/home/changjyue/projects/OpenToonz/stuff/studiopalette/Global Palettes/skin.tpl`：
+摘自 OpenToonz 仓库 `stuff/studiopalette/Global Palettes/skin.tpl`：
 
 ```xml
 <palette name="1464902653_15724">          <!-- Studio Palette 全局 ID -->
@@ -756,7 +757,7 @@ flowchart LR
 1. **容器解压层**：读取文件头 4 字节，若为 `b"TABc"` 或 `b"TNZC"` 则用 `lz4.frame.decompress` 解包为 UTF-8 字节串，否则直接解码文本（推荐 `utf-8` + `errors="replace"`）。
 2. **兼容 `TIStream` 的词法/游标流（`TStreamReader`）**：
    - 维护字节/字符偏移 `pos`、当前预读标签 `current_tag`、标签栈 `tag_stack`、版本号 `version: tuple[int, int]` 与指针去重表 `persist_table: dict[int, Any]`。
-   - 精确复刻 `read_string()`（双引号串支持 `\"`/`\\`/`\'` 反转义，结束后**不要求后续必须有空白**，完美解决 `"|..."color_0` 粘连）、`read_filepath()`（双引号串保留反斜杠）、`read_int()`、`read_float()`、`read_pixel32()`、`match_tag()`、`match_end_tag()`、`eos()`。
+   - 精确复刻 `read_string()`（双引号串支持 `\"`/`\\`/`\'` 反转义，结束后**不要求后续必须有空白**，完美解决 `"|..."color_0` 粘连）、`read_filepath()`（双引号串反转义 `\\` 和 `\"` 同时保留孤立单个 `\`）、`read_int()`、`read_float()`、`read_pixel32()`、`match_tag()`、`match_end_tag()`、`eos()`。
 3. **领域数据模型（Dataclasses）**：
 
 ```python
@@ -810,7 +811,7 @@ class ColorStyle:
 
 ## 6. 精确源码映射表
 
-所有路径均相对于 `/home/changjyue/projects/OpenToonz` 根目录核实：
+所有路径均相对于 OpenToonz 源码仓库根目录核实：
 
 | 标签 / 概念 | C++ 类 / 函数 | 源码文件相对路径 | 精确行号范围 |
 | :--- | :--- | :--- | :--- |
@@ -824,6 +825,7 @@ class ColorStyle:
 | `<childLevel>` | `TXshChildLevel::loadData`, `saveData` | `toonz/sources/toonzlib/txshchildlevel.cpp` | `L18`, `L41-L62` |
 | `<paletteLevel>` | `TXshPaletteLevel::loadData`, `saveData` | `toonz/sources/toonzlib/txshpalettelevel.cpp` | `L15`, `L49-L71` |
 | `<soundLevel>` | `TXshSoundLevel::loadData`, `saveData` | `toonz/sources/toonzlib/txshsoundlevel.cpp` | `L17`, `L109-L145` |
+| `<soundTextLevel>` | `TXshSoundTextLevel::loadData`, `saveData` | `toonz/sources/toonzlib/txshsoundtextlevel.cpp` | `L10`, `L44-L79` |
 | `<xsheet>`、`<columns>` | `TXsheet::loadData`, `saveData` | `toonz/sources/toonzlib/txsheet.cpp` | `L1167-L1317` |
 | `<status>` 位掩码与 `<cellMarks>` | `TXshColumn`, `TXshCellColumn::saveCellMarks/loadCellMarks` | `toonz/sources/include/toonz/txshcolumn.h`<br>`toonz/sources/toonzlib/txshcolumn.cpp` | `L76-L82`<br>`L433-L475` |
 | `<levelColumn>`、`<cells>`、`<cell>` | `TXshLevelColumn::loadData`, `saveData` | `toonz/sources/toonzlib/txshlevelcolumn.cpp` | `L106-L248`, `L375` |

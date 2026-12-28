@@ -388,6 +388,17 @@ class TlvFile:
     icons: dict[str, TlvIcon] = field(default_factory=dict)
 
 
+def _raster_bpp(ras_type: int) -> int:
+    """Return bytes-per-pixel for a TRasterCodecLZO raster type enum."""
+    return {
+        RASTER_32_RGBM: 4,
+        RASTER_64_RGBM: 8,
+        RASTER_32_CM: 4,
+        RASTER_GR8: 1,
+        RASTER_GR16: 2,
+    }.get(ras_type, 4)
+
+
 def parse_tlv_bytes(data: bytes, decode_frames: bool = True, decode_icons: bool = False) -> TlvFile:
     """Parse an OpenToonz .tlv (TZL v10..v15) container from raw bytes."""
     if len(data) < 28:
@@ -511,13 +522,7 @@ def parse_tlv_bytes(data: bytes, decode_frames: bool = True, decode_icons: bool 
             if len(buf) < 12:
                 raise TlvError(f"Truncated TRasterCodecLZO header for frame {info.frame_id}")
             ras_lx, ras_ly, ras_type = struct.unpack_from("<3i", buf, 0)
-            bpp = {
-                RASTER_32_RGBM: 4,
-                RASTER_64_RGBM: 8,
-                RASTER_32_CM: 4,
-                RASTER_GR8: 1,
-                RASTER_GR16: 2,
-            }.get(ras_type, 4)
+            bpp = _raster_bpp(ras_type)
             expected = ras_lx * ras_ly * bpp
             raw_cm32 = decompress_lzo1x(buf[12:], expected)
             tlv.frames[info.frame_id] = TlvFrame(
@@ -542,7 +547,7 @@ def parse_tlv_bytes(data: bytes, decode_frames: bool = True, decode_icons: bool 
             if len(buf) < 12:
                 continue
             ras_lx, ras_ly, ras_type = struct.unpack_from("<3i", buf, 0)
-            bpp = 4 if ras_type in (RASTER_32_RGBM, RASTER_32_CM) else 1
+            bpp = _raster_bpp(ras_type)
             raw_icon = decompress_lzo1x(buf[12:], ras_lx * ras_ly * bpp)
             tlv.icons[info.frame_id] = TlvIcon(
                 frame_number=info.frame_number,

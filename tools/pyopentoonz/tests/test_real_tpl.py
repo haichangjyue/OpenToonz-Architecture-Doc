@@ -2,17 +2,37 @@
 
 from __future__ import annotations
 
+import os
 import unittest
 from pathlib import Path
+from typing import Optional
 
 from pyopentoonz import parse_tpl, parse_tpl_str
 
-STUDIO_PALETTE_DIR = Path("/home/changjyue/projects/OpenToonz/stuff/studiopalette")
+
+def _get_opentoonz_stuff_dir() -> Optional[Path]:
+    stuff = os.environ.get("OPENTOONZ_STUFF_DIR")
+    if stuff:
+        return Path(stuff)
+    repo = os.environ.get("OPENTOONZ_REPO")
+    if repo:
+        return Path(os.path.join(repo, "stuff"))
+    return None
 
 
+OPENTOONZ_STUFF = _get_opentoonz_stuff_dir()
+HAS_OPENTOONZ_STUFF = OPENTOONZ_STUFF is not None and OPENTOONZ_STUFF.is_dir()
+
+
+@unittest.skipUnless(
+    HAS_OPENTOONZ_STUFF,
+    "Set OPENTOONZ_STUFF_DIR to run real OpenToonz asset tests",
+)
 class TestRealTplFiles(unittest.TestCase):
     def test_all_9_real_tpl_files_parse_cleanly(self) -> None:
-        tpl_files = sorted(STUDIO_PALETTE_DIR.rglob("*.tpl"))
+        assert OPENTOONZ_STUFF is not None
+        studio_palette_dir = OPENTOONZ_STUFF / "studiopalette"
+        tpl_files = sorted(studio_palette_dir.rglob("*.tpl"))
         self.assertEqual(len(tpl_files), 9, f"Expected 9 real .tpl files, found {len(tpl_files)}")
 
         for tpl_path in tpl_files:
@@ -26,7 +46,9 @@ class TestRealTplFiles(unittest.TestCase):
                 self.assertEqual(s0.rgba[3], 0, f"{tpl_path.name} style 0 alpha should be 0")
 
     def test_skin_tpl_exact_details(self) -> None:
-        skin = parse_tpl(STUDIO_PALETTE_DIR / "Global Palettes" / "skin.tpl")
+        assert OPENTOONZ_STUFF is not None
+        studio_palette_dir = OPENTOONZ_STUFF / "studiopalette"
+        skin = parse_tpl(studio_palette_dir / "Global Palettes" / "skin.tpl")
         self.assertEqual(skin.version, (71, 0))
         self.assertEqual(skin.global_name, "1464902653_15724")
         self.assertEqual(len(skin.styles), 25)
@@ -43,8 +65,10 @@ class TestRealTplFiles(unittest.TestCase):
         self.assertEqual(skin.shortcuts[2], -1)
 
     def test_toonz_vector_palette_defaults(self) -> None:
+        assert OPENTOONZ_STUFF is not None
+        studio_palette_dir = OPENTOONZ_STUFF / "studiopalette"
         vec = parse_tpl(
-            STUDIO_PALETTE_DIR / "Global Palettes" / "Default Palettes" / "Toonz_Vector_Palette.tpl"
+            studio_palette_dir / "Global Palettes" / "Default Palettes" / "Toonz_Vector_Palette.tpl"
         )
         self.assertEqual(vec.persist_id, 1)
         self.assertEqual(vec.version, (71, 0))
@@ -55,7 +79,9 @@ class TestRealTplFiles(unittest.TestCase):
         self.assertEqual(vec.shortcuts[2], 1)
 
     def test_cleanup_legacy_without_version_tag(self) -> None:
-        legacy = parse_tpl(STUDIO_PALETTE_DIR / "cleanup_legacy.tpl")
+        assert OPENTOONZ_STUFF is not None
+        studio_palette_dir = OPENTOONZ_STUFF / "studiopalette"
+        legacy = parse_tpl(studio_palette_dir / "cleanup_legacy.tpl")
         self.assertEqual(legacy.version, (0, 0))
         self.assertEqual(legacy.styles[0].name, "bg")
         self.assertGreater(len(legacy.styles), 50)
@@ -117,6 +143,20 @@ class TestTplFeatures(unittest.TestCase):
         self.assertEqual(pal.animation[1][1].frame, 12)
         self.assertEqual(pal.animation[1][1].style.rgba, (250, 100, 50, 255))
         self.assertEqual(pal.animation[2][0].style.rgba, (1, 2, 3, 255))
+
+    def test_leading_underscore_stripped_unconditionally(self) -> None:
+        tpl_text = """
+<palette>
+  <version>71 0</version>
+  <styles>
+    <style>color_0 3 255 255 255 0</style>
+    <style>_ink 3 10 20 30 255</style>
+  </styles>
+</palette>
+"""
+        pal = parse_tpl_str(tpl_text)
+        self.assertEqual(pal.styles[1].name, "ink")
+        self.assertEqual(pal.styles[1].rgba, (10, 20, 30, 255))
 
 
 if __name__ == "__main__":

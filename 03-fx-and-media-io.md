@@ -191,7 +191,7 @@ flowchart TD
 
     subgraph Registry["TFxFactory 静态注册体系"]
         TFxDeclBase["TFxDeclaration"]
-        TFxDeclT["TFxDeclarationT<T> (create 返回 new T)"]
+        TFxDeclT["TFxDeclarationT&lt;T&gt; (create 返回 new T)"]
         MacroDecl["FX_PLUGIN_DECLARATION(T)"]
         MacroId["FX_PLUGIN_IDENTIFIER(T, I)"]
         Factory["TFxFactory::instance (name 到 TFxDeclaration 的映射)"]
@@ -218,7 +218,6 @@ flowchart TD
 
     TPersist --> TFx
     TFx --> TRasterFx
-    TFx --> TGeometryFx
     TRasterFx --> TGeometryFx
     TRasterFx --> TZeraryFx
     TRasterFx --> TStandardRasterFx
@@ -1054,6 +1053,8 @@ FX_PLUGIN_IDENTIFIER(MyFx, "myFx")
 
 #### 最小骨架示例
 
+> 示例按 `toonz_hostif.h` 与官方 `plugins/` 样例核对签名，未经独立编译验证。
+
 ```cpp
 // plugins/myplugin/myplugin.cpp
 #include <toonz_plugin.h>
@@ -1127,7 +1128,8 @@ static void my_compute(toonz::node_handle_t node,
   toonz::rect_t outRect;
   tileif->get_rectangle(tile, &outRect);
 
-  // 3. 若上游已连接，先计算上游
+  // 3. 若上游已连接，计算上游到临时 tile（tmp）
+  toonz::tile_handle_t tmp = nullptr;
   toonz::port_handle_t port = nullptr;
   if (nodeif->get_input_port(node, "Source", &port) == TOONZ_OK && port) {
     int connected = 0;
@@ -1136,23 +1138,31 @@ static void my_compute(toonz::node_handle_t node,
       toonz::fxnode_handle_t upstream = nullptr;
       portif->get_fx(port, &upstream);
       if (upstream) {
-        toonz::tile_handle_t tmp = nullptr;
         tileif->create(&tmp);
         toonz::rect_t inRect = outRect;
-        // 注意：具体参数顺序以 toonz_hostif.h 与 blur.cpp 为准
+        // compute_to_tile(..., intile=tile, outtile=tmp) 将上游结果渲染到 tmp
         fxif->compute_to_tile(upstream, rs, frame, &inRect, tile, tmp);
-        tileif->destroy(tmp);
       }
     }
   }
 
-  // 4. 直接访问输出像素；实际实现需按 element type / stride 处理
-  void *addr = nullptr;
-  int stride = 0, element = 0;
-  tileif->get_raw_address_unsafe(tile, &addr);
-  tileif->get_raw_stride(tile, &stride);
-  tileif->get_element_type(tile, &element);
-  // TODO: 按 element == TOONZ_TILE_TYPE_32P 等处理 addr 上的像素
+  // 4. 从上游 tmp 读取源像素并写入输出 tile（按 element type / stride 处理）
+  void *dstAddr = nullptr;
+  int dstStride = 0, dstElem = 0;
+  tileif->get_raw_address_unsafe(tile, &dstAddr);
+  tileif->get_raw_stride(tile, &dstStride);
+  tileif->get_element_type(tile, &dstElem);
+
+  if (tmp) {
+    void *srcAddr = nullptr;
+    int srcStride = 0, srcElem = 0;
+    tileif->get_raw_address_unsafe(tmp, &srcAddr);
+    tileif->get_raw_stride(tmp, &srcStride);
+    tileif->get_element_type(tmp, &srcElem);
+    // TODO: 校验 srcElem == dstElem（如 TOONZ_TILE_TYPE_32P）后，
+    // 从 srcAddr (步长 srcStride) 读取上游像素，按 amountValue 计算写入 dstAddr (步长 dstStride)
+    tileif->destroy(tmp);
+  }
   tileif->safen(tile);
 }
 

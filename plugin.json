@@ -1,16 +1,12 @@
 {
   "name": "opentoonz-architecture",
   "displayName": "OpenToonz Architecture & Developer Guide",
-  "version": "1.0.0",
+  "version": "2.1.1",
   "description": "Source-verified architecture knowledge base and progressive-disclosure AI Skill for the OpenToonz 2D animation codebase (commit 376c65e).",
-  "license": "MIT",
-  "keywords": [
-    "opentoonz",
-    "2d-animation",
-    "cpp",
-    "qt5",
-    "architecture",
-    "developer-docs",
-    "skill"
+  "repository": "https://github.com/haichangjyue/OpenToonz-Architecture-Doc",
+  "suggestedPrompts": [
+    "Trace how a brush stroke flows from SceneViewer through TInputManager and TModifierSmooth to TXshSimpleLevel",
+    "Explain how to add a new TRasterFx node or external C ABI .plugin without breaking the CMake DAG",
+    "Inspect a .tnz scene or .tlv level file structure and explain its XML or binary format"
   ]
 }

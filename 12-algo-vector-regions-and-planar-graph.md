@@ -1,6 +1,6 @@
 # OpenToonz 矢量平面图、自动区域识别与三角化渲染引擎深度源码解析
 
-> **源码基准**：`/home/changjyue/projects/OpenToonz`（`tnzcore` / `tvrender` 模块）  
+> **源码基准**：`opentoonz/opentoonz@376c65e`（`tnzcore` / `tvrender` 模块）  
 > **核心编译单元**：`toonz/sources/common/tvectorimage/tcomputeregions.cpp`、`tregion.cpp`、`tvectorimage.cpp`、`tl2lautocloser.cpp`、`drawutil.cpp`、`tstroke.cpp`、`toonz/sources/common/tgeometry/tcurveutil.cpp`、`toonz/sources/common/tvrender/tglregions.cpp`、`tregionprop.cpp`、`ttessellator.cpp`  
 > **工程注记**：源码目录中存在 `toonz/sources/common/tvectorimage/tregionutil.cpp`，但经查 `toonz/sources/tnzcore/CMakeLists.txt`（L165）可知，当前实际编译链接的是 `tcomputeregions.cpp`；`tregionutil.cpp` 是早期使用 `std::list<Intersection>` 且尚未引入 `TL2LAutocloser` 与 `parallelFor` 的遗留版本。本文所有分析均以实际参与编译的主干实现为准。
 

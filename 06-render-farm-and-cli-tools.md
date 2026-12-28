@@ -194,8 +194,8 @@ flowchart TD
   subgraph CTRL["TFarmController 调度中心进程"]
     CSVC["ControllerService (TService)"]
     FC["FarmController (TFarmExecutor + TFarmController)"]
-    Q["任务表 m_tasks : map<TaskId, CtrlFarmTask*>"]
-    SVR["节点表 m_servers : map<QString, FarmServerProxy*>"]
+    Q["任务表 m_tasks : map&lt;TaskId, CtrlFarmTask*&gt;"]
+    SVR["节点表 m_servers : map&lt;QString, FarmServerProxy*&gt;"]
     SCHED["调度逻辑: getTaskToStart / getNextTaskToStart / tryToStartTask / startTask"]
     PERSIST["持久化: data/tasks.txt + config/id.txt"]
     CSVC --> FC
@@ -223,7 +223,7 @@ flowchart TD
     CL["tcleanup"]
   end
 
-  SHARE["共享存储: TFarmGlobalRoot/config/controller.txt, servers.txt, id.txt, data/tasks.txt, logs/<taskId>.log; UNC 或挂载路径的 .tnz / 输出"]
+  SHARE["共享存储: TFarmGlobalRoot/config/controller.txt, servers.txt, id.txt, data/tasks.txt, logs/&lt;taskId&gt;.log; UNC 或挂载路径的 .tnz / 输出"]
 
   UI -->|"addTask@TFarmTask_2"| FC
   FC -->|"addTask / terminateTask / getTasks / queryHwInfo"| FS1
@@ -429,6 +429,11 @@ classDiagram
     +remove()
   }
 
+  class TThreadExecutor["TThread::Executor"] {
+    +addTask()
+    +setMaxActiveTasks()
+  }
+
   TFarmTask <|-- TFarmTaskGroup
   TFarmTask <|-- CtrlFarmTask
   TFarmTask *-- TFarmTaskDependencies
@@ -443,10 +448,10 @@ classDiagram
   TService <|-- FarmServerService
   FarmController *-- CtrlFarmTask
   FarmController *-- FarmServerProxyInner
-  FarmServer *-- FarmServerWidget
+  FarmServer *-- TThreadExecutor
 ```
 
-> 上图中 `ControllerProxy` 对应 `tfarmcontroller_c.cpp` 匿名命名空间中的 `Controller`（实现 `TFarmController` + `TFarmProxy`）；`FarmServerProxyInner` 对应 `tfarmserver_c.cpp` 中的 `FarmServerProxy`（实现 `TFarmServer` + `TFarmProxy`）以及控制器侧同名但独立的 `FarmServerProxy`（`tfarmcontroller.cpp:369`）；`ControllerService`/`FarmServerService` 分别位于 `tfarmcontroller.cpp:2230`、`tfarmserver.cpp:194`；`FarmServerWidget` 仅指 `FarmServer` 内部组合的 `TThread::Executor` 执行器。
+> 上图中 `ControllerProxy` 对应 `tfarmcontroller_c.cpp` 匿名命名空间中的 `Controller`（实现 `TFarmController` + `TFarmProxy`）；`FarmServerProxyInner` 对应 `tfarmserver_c.cpp` 中的 `FarmServerProxy`（实现 `TFarmServer` + `TFarmProxy`）以及控制器侧同名但独立的 `FarmServerProxy`（`tfarmcontroller.cpp:369`）；`ControllerService`/`FarmServerService` 分别位于 `tfarmcontroller.cpp:2230`、`tfarmserver.cpp:194`；`FarmServer` 内部组合的 `m_executor` 为 `TThread::Executor` 执行器（`tfarmserver.cpp:322, 524`）。
 
 ### 3.3 独立 CLI 工具链与 `t32bitsrv` 跨进程 IPC 架构
 
@@ -463,7 +468,7 @@ flowchart TD
     PROJ["TProjectManager::loadSceneProject + addProjectsRoot"]
     IO["Tiio::defineStd + initImageIo + initSoundIo + initStdFx + initColorFx"]
     CACHE["TImageCache::setRootDir / TPassiveCacheManager::instance()->setEnabled(false)"]
-    LOG["TUserLogAppend -> <stuffdir>/toonzfarm/tcomposer.log | tcleanup.log"]
+    LOG["TUserLogAppend -> &lt;stuffdir&gt;/toonzfarm/tcomposer.log | tcleanup.log"]
     MSG["TMsgCore::connectTo(host)  TCP 10545"]
   end
 

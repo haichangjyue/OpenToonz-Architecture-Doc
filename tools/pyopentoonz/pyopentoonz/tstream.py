@@ -7,7 +7,7 @@ Implements OpenToonz's non-standard XML-like streaming format (tstream.cpp):
 - Quoted strings immediately adjacent to subsequent tokens without whitespace
 - Bare attributes without '='
 - Tag/attribute names starting with digits
-- TFilePath quoted string parsing preserving backslashes
+- TFilePath quoted string parsing unescaping \\\\ and \\\" while preserving lone \\
 - Pointer deduplication DAG table (id='N' / <tag id='N'/>)
 """
 
@@ -171,10 +171,6 @@ class TStreamReader:
         if p >= n or text[p] != "<":
             return None
         p += 1
-
-        # Skip optional whitespace after '<'
-        while p < n and text[p].isspace():
-            p += 1
         if p >= n:
             return None
 

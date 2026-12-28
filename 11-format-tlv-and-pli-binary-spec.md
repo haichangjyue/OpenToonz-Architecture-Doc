@@ -1,6 +1,6 @@
 # OpenToonz `.tlv` 与 `.pli` 二进制文件格式规范
 
-> **文档定位**：本文档面向二进制解析器开发者（如 Python 解析库 `pyopentoonz`），对 OpenToonz 的 **Toonz Raster（`.tlv` / `.tzp` / `.tzu` / `.plt`）** 与 **Toonz Vector（`.pli`）** 两大核心专用格式进行逐字节、源码实证级的二进制规范定义。所有魔数、偏移量、结构体布局、枚举值与压缩算法均直接核验自 `/home/changjyue/projects/OpenToonz` 源码树及仓库内真实 `.pli` 样本。
+> **文档定位**：本文档面向二进制解析器开发者（如 Python 解析库 `pyopentoonz`），对 OpenToonz 的 **Toonz Raster（`.tlv` / `.tzp` / `.tzu` / `.plt`）** 与 **Toonz Vector（`.pli`）** 两大核心专用格式进行逐字节、源码实证级的二进制规范定义。所有魔数、偏移量、结构体布局、枚举值与压缩算法均直接核验自 `opentoonz/opentoonz@376c65e` 源码树及仓库内真实 `.pli` 样本。
 
 ---
 
@@ -343,7 +343,7 @@ PLI 采用**扁平写入 + 文件偏移反向索引**架构：子对象先写入
 
 ### 4.6 真实文件逐字节 Hex Dump 解码实证
 
-以下样本均直接读取自 `/home/changjyue/projects/OpenToonz/stuff/library/vector brushes/`。
+以下样本均直接读取自 `stuff/library/vector brushes/`（`opentoonz/opentoonz@376c65e`）。
 
 #### 实证 1：`circle.pli`（完整 480 字节）
 
@@ -568,7 +568,7 @@ def decode_thick_quadratic_chain(payload: bytes, dyn_w: int, e: str,
 
 ## 6. 精确源码映射表
 
-| 格式 / 主题 | 符号 / 常量 / 函数 | 源文件路径（相对于 `/home/changjyue/projects/OpenToonz`） | 行号范围 |
+| 格式 / 主题 | 符号 / 常量 / 函数 | 源文件路径（相对于 `opentoonz/opentoonz@376c65e` 根目录） | 行号范围 |
 | :--- | :--- | :--- | :---: |
 | `.tlv` 魔数与版本判定 | `readVersion()` / `TLevelWriterTzl::TLevelWriterTzl()` | `toonz/sources/image/tzl/tiio_tzl.cpp` | `L112-L130`, `L477-L484` |
 | `.tlv` 文件头与偏移表读取 | `readHeaderAndOffsets()` | `toonz/sources/image/tzl/tiio_tzl.cpp` | `L132-L269` |

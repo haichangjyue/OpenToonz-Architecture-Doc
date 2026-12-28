@@ -11,7 +11,7 @@ Lightweight, zero-required-external-dependency Python 3 parser library for OpenT
 ## Installation
 
 ```bash
-pip install -e /home/changjyue/projects/OpenToonz-docs/tools/pyopentoonz
+pip install -e ./tools/pyopentoonz
 ```
 
 No external packages are required. Optional C acceleration is automatically used if `python-lzo` (for `.tlv`) or `lz4` (for legacy `TABc`/`TNZC` compressed `.tnz`/`.tpl`) is installed.
@@ -47,5 +47,16 @@ python3 -m pyopentoonz inspect path/to/skin.tpl --json
 ## Running Tests
 
 ```bash
+# Synthetic unit tests only (no OpenToonz checkout required)
 python3 -m unittest discover -s tests -v
+
+# Include real OpenToonz asset tests (9 .tpl + 84 .pli files)
+OPENTOONZ_STUFF_DIR=/path/to/OpenToonz/stuff python3 -m unittest discover -s tests -v
+# Alternatively: OPENTOONZ_REPO=/path/to/OpenToonz
 ```
+
+## Known Limitations
+
+- Legacy LZ4-compressed `.tnz`/`.tpl` containers (`TABc`/`TNZC`) require the optional `lz4` package (`pip install lz4`).
+- Exotic/custom `TColorStyle` tag IDs (beyond solid, texture, cleanup, and MyPaint styles) and `TFx` plugin parameters are preserved as raw payloads or skipped rather than fully decoded.
+- Project path aliases (`+drawings/`, `+extras/`, etc.) are returned verbatim without resolving `*_otprj.xml`.

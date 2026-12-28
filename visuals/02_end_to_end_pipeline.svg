@@ -39,7 +39,7 @@
 
   <rect x="228" y="130" width="176" height="72" class="box-accent"/>
   <text x="240" y="154" class="node-title-accent">TInputManager</text>
-  <text x="240" y="172" class="node-sub">SmoothStroke &amp; TTool</text>
+  <text x="240" y="172" class="node-sub">TModifierSmooth &amp; TTool</text>
   <text x="240" y="188" class="node-sub">(tnztools)</text>
 
   <line x1="404" y1="166" x2="430" y2="166" class="flow" marker-end="url(#arr)"/>

@@ -14,7 +14,7 @@ toonz/sources/image/pli/pli_io.h, pli_io.cpp, and tiio_pli.cpp:
 from __future__ import annotations
 
 import struct
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Optional, Union
 
@@ -147,7 +147,9 @@ class PliFile:
     autoclose_tolerance: float = 0.0
     history_text: str = ""
     palette_pages: list[str] = field(default_factory=list)
+    ref_images: list[str] = field(default_factory=list)
     styles: list[PliStyle] = field(default_factory=list)
+    animated_style_tags: list[PliStyle] = field(default_factory=list)
     frames: list[PliFrame] = field(default_factory=list)
     tag_count: int = 0
 
@@ -631,7 +633,8 @@ def parse_pli_bytes(data: bytes) -> PliFile:
             branches = _decode_intersection_data(payload, dyn_w, e)
             tags_by_offset[tag_offset] = (tag_type, branches)
         elif tag_type == IMAGE_BEGIN_GOBJ:
-            # Reset dynamic width to default 2 at frame start if needed (matches loadFrame)
+            # Reset dynamic width to default 2 at frame start (matches pli_io.cpp:811)
+            dyn_w = 2
             precision_scale = DEFAULT_PRECISION_SCALE
         elif tag_type == IMAGE_GOBJ:
             fnum, suffix, o = _decode_frame_header(payload, ver, e)
@@ -663,14 +666,31 @@ def parse_pli_bytes(data: bytes) -> PliFile:
     pli.history_text = "".join(history_parts)
 
     # Resolve palette styles from GROUP_GOBJ(PALETTE)
-    for soff in palette_group_offsets:
+    in_animated_section = False
+    for idx, soff in enumerate(palette_group_offsets):
         entry = tags_by_offset.get(soff)
-        if entry and entry[0] == STYLE_NGOBJ:
-            st: PliStyle = entry[1]
-            if st.is_page_names:
-                pli.palette_pages.extend(st.page_names)
-            else:
-                pli.styles.append(st)
+        if not (entry and entry[0] == STYLE_NGOBJ):
+            continue
+        st: PliStyle = entry[1]
+        if (
+            idx == 0
+            and len(st.params) == 1
+            and st.params[0][0] == SP_STRING
+            and str(st.params[0][1]).startswith("refimage")
+        ):
+            pli.ref_images.append(str(st.params[0][1])[8:])
+            continue
+        if st.is_page_names:
+            pli.palette_pages.extend(st.page_names)
+            continue
+        if len(st.params) == 0:
+            in_animated_section = True
+            pli.animated_style_tags.append(st)
+            continue
+        if in_animated_section:
+            pli.animated_style_tags.append(st)
+            continue
+        pli.styles.append(st)
 
     # Resolve frames via IMAGE_GOBJ offset back-references
     for fnum, suffix, obj_offs in image_gobj_entries:
@@ -697,9 +717,11 @@ def parse_pli_bytes(data: bytes) -> PliFile:
                 elif ttype == OUTLINE_OPTIONS_GOBJ:
                     state["outline"] = val
                 elif ttype in (THICK_QUADRATIC_CHAIN_GOBJ, THICK_QUADRATIC_LOOP_GOBJ):
-                    stroke: PliStroke = val
-                    stroke.style_id = state["style_id"]
-                    stroke.outline = state["outline"]
+                    stroke = replace(
+                        val,
+                        style_id=state["style_id"],
+                        outline=state["outline"],
+                    )
                     frame.strokes.append(stroke)
                 elif ttype == GROUP_GOBJ:
                     gtype, child_offs = val

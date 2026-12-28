@@ -2,19 +2,52 @@
 
 from __future__ import annotations
 
+import os
 import struct
 import unittest
 from pathlib import Path
+from typing import Optional
 
 from pyopentoonz import parse_pli, parse_pli_bytes
-from pyopentoonz.pli import _read_dyn_int, _read_float_data
+from pyopentoonz.pli import (
+    COLOR_NGOBJ,
+    END_CNTRL,
+    GROUP_GOBJ,
+    GROUP_PALETTE,
+    IMAGE_BEGIN_GOBJ,
+    IMAGE_GOBJ,
+    SET_DATA_8_CNTRL,
+    SP_BYTE,
+    SP_INT,
+    SP_STRING,
+    STYLE_NGOBJ,
+    THICK_QUADRATIC_CHAIN_GOBJ,
+    _read_dyn_int,
+    _read_float_data,
+)
 
-OPENTOONZ_STUFF = Path("/home/changjyue/projects/OpenToonz/stuff")
-VECTOR_BRUSHES_DIR = OPENTOONZ_STUFF / "library" / "vector brushes"
+
+def _get_opentoonz_stuff_dir() -> Optional[Path]:
+    stuff = os.environ.get("OPENTOONZ_STUFF_DIR")
+    if stuff:
+        return Path(stuff)
+    repo = os.environ.get("OPENTOONZ_REPO")
+    if repo:
+        return Path(os.path.join(repo, "stuff"))
+    return None
 
 
+OPENTOONZ_STUFF = _get_opentoonz_stuff_dir()
+HAS_OPENTOONZ_STUFF = OPENTOONZ_STUFF is not None and OPENTOONZ_STUFF.is_dir()
+
+
+@unittest.skipUnless(
+    HAS_OPENTOONZ_STUFF,
+    "Set OPENTOONZ_STUFF_DIR to run real OpenToonz asset tests",
+)
 class TestRealPliFiles(unittest.TestCase):
     def test_all_84_real_pli_files_parse_cleanly(self) -> None:
+        assert OPENTOONZ_STUFF is not None
         pli_files = sorted(OPENTOONZ_STUFF.rglob("*.pli"))
         self.assertEqual(len(pli_files), 84, f"Expected 84 real .pli files, found {len(pli_files)}")
 
@@ -30,7 +63,9 @@ class TestRealPliFiles(unittest.TestCase):
                         self.assertGreater(len(stroke.curves), 0)
 
     def test_circle_pli_matches_spec_exact(self) -> None:
-        circle = parse_pli(VECTOR_BRUSHES_DIR / "circle.pli")
+        assert OPENTOONZ_STUFF is not None
+        vector_brushes_dir = OPENTOONZ_STUFF / "library" / "vector brushes"
+        circle = parse_pli(vector_brushes_dir / "circle.pli")
         self.assertEqual(circle.magic, "PLIM")
         self.assertEqual(circle.version, (120, 0))
         self.assertAlmostEqual(circle.autoclose_tolerance, 1.14, places=4)
@@ -71,7 +106,9 @@ class TestRealPliFiles(unittest.TestCase):
         self.assertEqual(frame.intersections[1].w, 1.0)
 
     def test_otlogo_pli_matches_spec_exact(self) -> None:
-        logo = parse_pli(VECTOR_BRUSHES_DIR / "otlogo.pli")
+        assert OPENTOONZ_STUFF is not None
+        vector_brushes_dir = OPENTOONZ_STUFF / "library" / "vector brushes"
+        logo = parse_pli(vector_brushes_dir / "otlogo.pli")
         self.assertEqual(logo.magic, "PLIM")
         self.assertEqual(logo.version, (120, 0))
         self.assertEqual(len(logo.frames), 1)
@@ -126,6 +163,89 @@ class TestPliPrimitives(unittest.TestCase):
         self.assertEqual(pli.endian, ">")
         self.assertEqual(pli.creator, "IRIX")
         self.assertAlmostEqual(pli.autoclose_tolerance, 1.50, places=4)
+
+    def test_refimage_animated_palette_shared_stroke_and_image_begin_reset(self) -> None:
+        def _pack_tag(tag_type: int, payload: bytes) -> bytes:
+            n = len(payload)
+            if n == 0:
+                return bytes([tag_type])
+            if n < 256:
+                return bytes([(1 << 6) | tag_type, n]) + payload
+            return bytes([(2 << 6) | tag_type]) + struct.pack("<H", n) + payload
+
+        def _sp_string(s: str) -> bytes:
+            b = s.encode("latin1")
+            return bytes([SP_STRING]) + struct.pack("<H", len(b)) + b
+
+        def _sp_solid_params(name: str, r: int, g: int, b: int, a: int) -> bytes:
+            # name(SP_STRING), tag_id=3(SP_INT as FloatData 2B+2B), rgba(4x SP_BYTE)
+            return (
+                _sp_string(name)
+                + bytes([SP_INT])
+                + struct.pack("<HH", 3, 0)
+                + bytes([SP_BYTE, r, SP_BYTE, g, SP_BYTE, b, SP_BYTE, a])
+            )
+
+        data = bytearray()
+        data.extend(b"PLIM")
+        data.extend(bytes([120, 0]))
+        data.extend(struct.pack("<H", 0))  # creator len
+        data.extend(struct.pack("<I", 0))  # fileLength
+        data.extend(struct.pack("<H", 2))  # framesNumber
+        data.extend(bytes([2, 1, 14]))  # autoclose
+
+        # Palette tags: refimage, page names, base style 1, animated frame 5 marker, override style 1
+        off_ref = len(data)
+        data.extend(_pack_tag(STYLE_NGOBJ, struct.pack("<HH", 0, 0) + _sp_string("refimage+extras/ref.png")))
+        off_pages = len(data)
+        data.extend(_pack_tag(STYLE_NGOBJ, struct.pack("<HH", 0, 0) + _sp_string("colors")))
+        off_s1 = len(data)
+        data.extend(_pack_tag(STYLE_NGOBJ, struct.pack("<HH", 1, 0) + _sp_solid_params("ink", 10, 20, 30, 255)))
+        off_anim_marker = len(data)
+        data.extend(_pack_tag(STYLE_NGOBJ, struct.pack("<HH", 5, 0)))
+        off_anim_override = len(data)
+        data.extend(_pack_tag(STYLE_NGOBJ, struct.pack("<HH", 1, 0) + _sp_solid_params("ink", 200, 10, 10, 255)))
+
+        data.extend(
+            _pack_tag(
+                GROUP_GOBJ,
+                bytes([GROUP_PALETTE])
+                + struct.pack("<5H", off_ref, off_pages, off_s1, off_anim_marker, off_anim_override),
+            )
+        )
+
+        # Shared stroke + two COLOR_NGOBJs; switch to 8-bit before IMAGE_BEGIN_GOBJ to verify dyn_w reset to 2
+        data.extend(_pack_tag(SET_DATA_8_CNTRL, b""))
+        data.extend(_pack_tag(IMAGE_BEGIN_GOBJ, struct.pack("<HB", 1, 0)))
+        # Now dyn_w must be 2! Write stroke + color 1 + color 2 using 16-bit dyn ints
+        off_stroke = len(data)
+        # max_thick=10, x0=0, y0=0, w0=128, 1 quad: dx1=128, dy1=0, w1=128, dx2=128, dy2=0, w2=128
+        stroke_payload = struct.pack("<BHHBHHBHHB", 10, 0, 0, 128, 128, 0, 128, 128, 0, 128)
+        data.extend(_pack_tag(THICK_QUADRATIC_CHAIN_GOBJ, stroke_payload))
+
+        off_c1 = len(data)
+        data.extend(_pack_tag(COLOR_NGOBJ, bytes([0, 0]) + struct.pack("<H", 1)))
+        off_c2 = len(data)
+        data.extend(_pack_tag(COLOR_NGOBJ, bytes([0, 0]) + struct.pack("<H", 2)))
+
+        # Frame 1 uses color 1 + shared stroke; Frame 2 uses color 2 + same shared stroke offset
+        data.extend(_pack_tag(IMAGE_GOBJ, struct.pack("<HBHH", 1, 0, off_c1, off_stroke)))
+        data.extend(_pack_tag(IMAGE_GOBJ, struct.pack("<HBHH", 2, 0, off_c2, off_stroke)))
+        data.extend(_pack_tag(END_CNTRL, b""))
+
+        pli = parse_pli_bytes(bytes(data))
+        self.assertEqual(pli.ref_images, ["+extras/ref.png"])
+        self.assertEqual(pli.palette_pages, ["colors"])
+        self.assertEqual(len(pli.styles), 1)
+        self.assertEqual(pli.styles[0].rgba, (10, 20, 30, 255))
+        self.assertEqual(len(pli.animated_style_tags), 2)
+        self.assertEqual(pli.animated_style_tags[0].style_id, 5)
+        self.assertEqual(pli.animated_style_tags[1].rgba, (200, 10, 10, 255))
+
+        self.assertEqual(len(pli.frames), 2)
+        self.assertEqual(pli.frames[0].strokes[0].style_id, 1)
+        self.assertEqual(pli.frames[1].strokes[0].style_id, 2)
+        self.assertIsNot(pli.frames[0].strokes[0], pli.frames[1].strokes[0])
 
 
 if __name__ == "__main__":

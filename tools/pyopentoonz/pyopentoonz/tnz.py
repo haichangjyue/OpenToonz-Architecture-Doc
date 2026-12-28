@@ -60,13 +60,14 @@ class SceneProperties:
 @dataclass
 class Level:
     persist_id: Optional[int]
-    tag: str  # "level", "childLevel", "soundLevel", "paletteLevel"
+    tag: str  # "level", "childLevel", "soundLevel", "paletteLevel", "soundTextLevel"
     name: str = ""
     path: str = ""
     scanned_path: str = ""
     level_type: str = "UNKNOWN"
     info_attrs: dict[str, str] = field(default_factory=dict)
     child_xsheet: Optional["Xsheet"] = None
+    frames_text: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -492,6 +493,25 @@ def _parse_level(reader: TStreamReader, tag: TTag) -> Level:
                 reader.match_end_tag()
             elif not sub.is_self_closing:
                 reader.skip_current_tag()
+
+    elif tag.name == "soundTextLevel":
+        lvl.level_type = "SND_TXT_XSHLEVEL"
+        if not reader.eos() and not reader.is_next_tag():
+            lvl.name = reader.read_string()
+        while not reader.eos():
+            sub = reader.match_tag()
+            if sub is None:
+                if not reader.read_token():
+                    break
+                continue
+            if sub.name == "frame" and not sub.is_self_closing:
+                lvl.frames_text.append(reader.read_string())
+                reader.match_end_tag()
+            elif sub.name == "type" and not sub.is_self_closing:
+                reader.read_string()
+                reader.match_end_tag()
+            elif not sub.is_self_closing:
+                reader.skip_current_tag()
     else:
         reader.skip_current_tag()
         return lvl
@@ -740,12 +760,41 @@ def _parse_column(reader: TStreamReader, tag: TTag, index: int) -> Column:
                         break
                     continue
                 if ctag.name == "cell" and not ctag.is_self_closing:
-                    r = reader.read_int()
-                    n = reader.read_int()
-                    if tag.name == "zeraryFxColumn":
+                    if tag.name == "soundTextColumn":
+                        row_range = reader.read_string()
+                        fid_num = reader.read_int()
+                        lvl_id = None
+                        if not reader.eos() and reader.is_next_tag():
+                            ltag = reader.match_tag()
+                            if ltag is not None:
+                                lvl_id = ltag.get_int_attr("id")
+                                if not ltag.is_self_closing:
+                                    _parse_level(reader, ltag)
+                        if "-" in row_range:
+                            parts = row_range.split("-", 1)
+                            start_r = int(parts[0])
+                            end_r = int(parts[1])
+                            count = max(0, end_r - start_r + 1)
+                        else:
+                            start_r = int(row_range)
+                            count = 1
+                        col.cell_runs.append(
+                            CellRun(
+                                start_row=start_r,
+                                count=count,
+                                level_id=lvl_id,
+                                start_fid=str(fid_num),
+                                increment=0,
+                            )
+                        )
+                    elif tag.name == "zeraryFxColumn":
+                        r = reader.read_int()
+                        n = reader.read_int()
                         col.cell_runs.append(CellRun(start_row=r, count=n))
                         reader.read_all_tokens()
                     else:
+                        r = reader.read_int()
+                        n = reader.read_int()
                         lvl_id = None
                         if reader.is_next_tag():
                             ltag = reader.match_tag()

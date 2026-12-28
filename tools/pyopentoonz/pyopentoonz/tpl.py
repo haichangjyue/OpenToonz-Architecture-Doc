@@ -116,7 +116,7 @@ def _parse_style_tokens(
     else:
         raw_name = tokens[idx]
         idx += 1
-        if len(raw_name) >= 2 and raw_name[0] == "_" and (raw_name[1].isdigit() or raw_name[1] == "_"):
+        if raw_name.startswith("_"):
             name = raw_name[1:]
         else:
             name = raw_name

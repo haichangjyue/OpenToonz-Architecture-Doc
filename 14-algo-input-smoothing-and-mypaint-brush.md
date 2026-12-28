@@ -1,6 +1,6 @@
 # OpenToonz 手绘输入平滑管线与 MyPaint 栅格/CM32 笔刷引擎深度解析
 
-> 本文基于 OpenToonz 源码库（`/home/changjyue/projects/OpenToonz`）的直接静态实证分析，系统剖析手绘输入从 Qt/数位板原始事件进入 `TInputManager`、`TTrack` 轨迹容器与 `TInputModifier` 链式滤波器（特别是三级级联 `TModifierSmooth`），再经由 `TMyPaintBrushStyle`、`mypaint::Surface` / `SurfaceCustom` 与 `MyPaintToonzBrush` 渲染至 `TRaster32P`（全彩栅格）及 `TRasterCM32P`（Toonz 色彩映射栅格）的完整算法、数学模型与增量脏矩形刷新机制。
+> 本文基于 OpenToonz 源码库（`opentoonz/opentoonz@376c65e`）的直接静态实证分析，系统剖析手绘输入从 Qt/数位板原始事件进入 `TInputManager`、`TTrack` 轨迹容器与 `TInputModifier` 链式滤波器（特别是三级级联 `TModifierSmooth`），再经由 `TMyPaintBrushStyle`、`mypaint::Surface` / `SurfaceCustom` 与 `MyPaintToonzBrush` 渲染至 `TRaster32P`（全彩栅格）及 `TRasterCM32P`（Toonz 色彩映射栅格）的完整算法、数学模型与增量脏矩形刷新机制。
 
 ---
 
@@ -20,7 +20,7 @@ flowchart TD
 
     subgraph MOD["TInputModifier 链式滤波管线 (m_tracks[i] -> m_tracks[i+1])"]
         M1["TModifierTangents\n切线/三次样条插值器"]
-        M2["TModifierSegmentation\n(平滑前预细分 step=(1,1), maxLevel=3)"]
+        M2["TModifierSegmentation\n(平滑前预细分: Raster=(1,1) / Vector=2*m_pixelSize, maxLevel=3)"]
         M3["3x TModifierSmooth\n三级级联滑动均值滤波 (radius)"]
         M4["TModifierAssistants\n辅助线磁吸 (magnetism)"]
         M5["m_modifierReplicate\n对称/阵列复制器"]
@@ -161,7 +161,9 @@ $$
 ### 3.2 三级级联滤波：从盒式均值到近似高斯 / B-Spline 核
 
 单次盒式滤波的频域响应为 $\operatorname{sinc}$ 函数，存在振铃效应。OpenToonz 在 `ToonzRasterBrushTool`（`toonzrasterbrushtool.cpp:807-808, 1096-1104`）和 `ToonzVectorBrushTool`（`toonzvectorbrushtool.cpp:815-817, 1393-1398`）中采用了**预细分 + 三级级联 `TModifierSmooth`** 的经典组合：
-1. 先经 `m_modifierSmoothSegmentation = new TModifierSegmentation(TPointD(1, 1), 3)` 对快速拖动时的稀疏点按最大步长 1 像素（最多递归 3 层，即单段最多 8 细分）均匀加密，消除采样率波动对滤波半径的影响；
+1. 先经 `m_modifierSmoothSegmentation` 对快速拖动时的稀疏点做最多 3 层递归（单段最多 8 细分）均匀加密，消除采样率波动对滤波半径的影响。两者步长策略不同：
+   - **栅格笔刷**（`ToonzRasterBrushTool`，`toonzrasterbrushtool.cpp:807`）：构造时设为固定 `TPointD(1, 1)`（画布 1 像素步长），且 `updateModifiers()` 不覆写该步长；
+   - **矢量笔刷**（`ToonzVectorBrushTool`，`toonzvectorbrushtool.cpp:815, 1382-1383`）：构造时虽以 `TPointD(1, 1)` 初始化，但每次落笔前在 `updateModifiers()` 中都会按当前视口缩放覆写为世界坐标步长 `m_modifierSmoothSegmentation->setStep(TPointD(2 * m_pixelSize, 2 * m_pixelSize))`（同时将末端 `m_modifierSegmentation` 设为 `TPointD(m_pixelSize, m_pixelSize)`）；
 2. 再串联 3 个相同半径 $r$ 的 `TModifierSmooth`。
 
 由中心极限定理与卷积性质，连续 3 次宽度为 $W = 2r + 1$ 的矩形核卷积等价于**二次 B-Spline（近似高斯）平滑核**：
@@ -435,7 +437,7 @@ Toonz Raster Level 的像素格式 `TPixelCM32` 为 32-bit 打包结构，仅包
 | **轨迹模型** | `TTrackPoint`, `TTrackTangent`, `TTrackTransform`, `TTrack` | 默认 `pressure = 0.5`；`binarySearch<Field>`；Hermite 仅插值 `position` | `toonz/sources/include/tools/track.h:76-491` |
 | **轨迹操作** | `TTrack::push_back()`, `pop_back()`, `fix_points()`, `calcTangent()` | 强制 `time`、`originalIndex`、`length` 单调递增；`size() - count >= m_pointsFixed` | `toonz/sources/tnztools/track.cpp:106-162` |
 | **平滑滤波** | `TModifierSmooth` / `modifyTrack()` | 默认 `radius = 10`；$N_{\text{out}} = N + 2r$；$k = 1/(2r+1)$；同步平滑 `pos/pressure/tilt` | `toonz/sources/include/tools/modifiers/modifiersmooth.h:27-43`, `toonz/sources/tnztools/modifiers/modifiersmooth.cpp:13-93` |
-| **辅助修饰器** | `TModifierSegmentation::modifyTrack()` / `addSegments()` | 二分递归加密；平滑前预设 `step=(1,1), maxLevel=3` | `toonz/sources/tnztools/modifiers/modifiersegmentation.cpp:12-93` |
+| **辅助修饰器** | `TModifierSegmentation::modifyTrack()` / `addSegments()` | 二分递归加密；平滑前预细分 `maxLevel=3`（Raster 固定 `(1,1)`，Vector 在 `updateModifiers()` 中覆写为 `2*m_pixelSize`） | `toonz/sources/tnztools/modifiers/modifiersegmentation.cpp:12-93` |
 | **辅助线修饰器** | `TModifierAssistants::modifyTrack()` | `sensitiveLength = 50.0`；动态选择最佳 `TGuideline` 前延迟固化 | `toonz/sources/tnztools/modifiers/modifierassistants.cpp:36-139` |
 | **MyPaint 封装** | `mypaint::Dab`, `mypaint::Surface`, `mypaint::Brush`, `mypaint::Setting` | 封装 `libmypaint` C API；`fromString()` / `strokeTo()` | `toonz/sources/include/toonz/mypaint.h:25-349` |
 | **DAB 光栅化** | `mypaint::helpers::SurfaceCustom::drawDabCustom()`, `drawDab()`, `getColor()` | `precision=1e-4f`, `minRadiusX=0.66f`, `minRadiusY=1.98f`, `maxAspect=10.f`, `minOpaque=1/256`；48 模板特化；解析抗锯齿积分 | `toonz/sources/include/toonz/mypainthelpers.hpp:13-599` |
