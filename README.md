@@ -2,7 +2,7 @@
 
 [![Baseline](https://img.shields.io/badge/OpenToonz_Baseline-376c65e-1E40AF.svg)](https://github.com/opentoonz/opentoonz/commit/376c65e)
 [![Codebase](https://img.shields.io/badge/Analyzed-905%2C516_LOC_%7C_2%2C282_Files-0F766E.svg)](00-architecture-overview.md)
-[![Diagrams](https://img.shields.io/badge/Diagrams-55%2B_Mermaid_%2B_2_SVG-575B5F.svg)](visuals/01_layered_architecture.svg)
+[![Diagrams](https://img.shields.io/badge/Diagrams-62%2B_Mermaid_%2B_2_SVG-575B5F.svg)](visuals/01_layered_architecture.svg)
 [![Python Parser](https://img.shields.io/badge/pyopentoonz-93_Real_Files_Verified-2563EB.svg)](tools/pyopentoonz)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -32,13 +32,16 @@
 | **05** | **[UI 框架与主应用工作区](05-ui-and-application-shell.md)** | `toonzqt` / `toonz` / `stopmotion` | 1,458 行 · 6 Mermaid | `TApp` 状态总线、`MainWindow`/`Room`/`TPanel` 停靠系统、`CommandManager` 快捷键体系、懒连接面板联动、`stopmotion` 定格采集集成 |
 | **06** | **[渲染农场与独立工具链](06-render-farm-and-cli-tools.md)** | `toonzfarm` / `tcomposer` / `tcleanupper` / `tconverter` / `t32bitsrv` / `toonzpreview` | 1,050 行 · 7 Mermaid | `TFarmController`/`TFarmServer` TCP 文本 RPC 协议、`tcomposer` 无头批量渲染、`tcleanup`/`tconverter`、`t32bitsrv` IPC 与 `toonzpreview` COM 扩展 |
 
-### Phase 2 · 核心算法深潜专题（方向 1）
+### Phase 2 & 3 · 六大核心算法深潜专题
 
 | 序号 | 文档 | 覆盖源码目录 | 规模 | 核心看点 |
 | :---: | :--- | :--- | :---: | :--- |
 | **07** | **[扫描清稿与中线矢量化引擎](07-algo-cleanup-and-centerline-vectorization.md)** | `toonzlib/tcleanupper.cpp` / `tcenterline*.cpp` | 418 行 · 2 Mermaid | HSV 黑/彩线分离与乘积混合、Potrace 风格弱简单最优多边形化、3D 屋顶事件驱动直骨架波前推进、二次贝塞尔 $L^2$ 厚度加权拟合 |
 | **08** | **[`.tlv` 色板联动与 `TPixelCM32` 抗锯齿上色引擎](08-algo-tlv-palette-and-antialiased-fill.md)** | `include/tpixelcm.h` / `common/trop/` / `toonzlib/fill*.cpp` / `autoclose.cpp` | 432 行 · 4 Mermaid | `TPixelCM32` 12/12/8 位域布局、预乘 LUT 查表混合与 `TRasterStyleFx` 分离合成、单调 `tone` 谷值扫描线抗锯齿上色、两阶段空间哈希 Autoclose 闭合 |
 | **09** | **[Plastic 骨骼与三角网格实时变形数学原理](09-algo-plastic-mesh-deformation.md)** | `tnzext/meshbuilder.cpp` / `plasticdeformer*.cpp` / `meshtexturizer.cpp` | 495 行 · 2 Mermaid | `tcg::gluTriangulate` 网格生成、重心坐标与对称不定 KKT 块两阶段 ARAP 变形、`SuperLU` 预分解/回代、`boost::multi_index` 缓存、BGL 测地距离 SO 与 2048px 分块纹理 |
+| **12** | **[矢量平面图、自动区域识别与三角化渲染引擎](12-algo-vector-regions-and-planar-graph.md)** | `common/tvectorimage/tcomputeregions.cpp` / `tregion.cpp` / `tvrender/tglregions.cpp` | 460 行 · 3 Mermaid | 解析 4 次多项式二次贝塞尔求交、顺时针半边环与孔洞包含树、负索引无损虚拟 Autoclose 缝合、`OutlineRegionProp` 与 `GLU_TESS_WINDING_POSITIVE` 三角化 |
+| **13** | **[矢量自动补间引擎 (`TInbetween`)](13-algo-vector-inbetweening.md)** | `common/tvrender/tinbetween.cpp` / `toonz/filmstripcommand.cpp` | 351 行 · 2 Mermaid | 全局仿射分解最优旋转枢轴 $O=(-B/2A,-D/2A)$ 防坍缩、两阶段角点/元角点三级匹配、传统动画 `EaseIn`/`EaseOut` 缓动公式、边重叠区域样式传递 |
+| **14** | **[手绘输入平滑管线与 MyPaint 笔刷引擎](14-algo-input-smoothing-and-mypaint-brush.md)** | `tnztools/inputmanager.cpp` / `modifiersmooth.cpp` / `mypainttoonzbrush.cpp` | 462 行 · 2 Mermaid | `TTrack` 双轨 `fixed`/`preview`、3 级级联 $O(N)$ 滑动均值等效二次 B 样条滤波、48 路编译期特化 `drawDabCustom` 解析盒式积分、`putOnRasterCM` 写回与 1/8 脏矩形扩张 |
 
 ### Phase 2 · 专属文件格式规范与 Python 解析库（方向 2）
 

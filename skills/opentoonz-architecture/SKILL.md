@@ -10,7 +10,7 @@ description: >-
 license: MIT
 metadata:
   baseline_commit: "376c65e"
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # OpenToonz Architecture Navigation Skill
@@ -19,7 +19,7 @@ Use this skill to orient quickly in the `opentoonz/opentoonz` codebase (`toonz/s
 
 ## Progressive Disclosure Rule (Conserve Context!)
 
-**Do NOT load all subsystem docs at once** (~960 KB total). Always:
+**Do NOT load all subsystem docs at once** (~1.08 MB total). Always:
 1. Start with the routing table below to identify the **1 or 2 relevant subsystem docs**.
 2. Read only the needed sections of those docs (using line ranges or targeted search).
 3. Verify symbols directly in the live OpenToonz repository before editing code.
@@ -41,6 +41,9 @@ Use this skill to orient quickly in the `opentoonz/opentoonz` codebase (`toonz/s
 | `.tnz` scene XML schema, `TIStream`/`TOStream` lexer, `.tpl` palette grammar & keyframes | `../../10-format-tnz-and-tpl-spec.md` | `TIStream`, `TOStream`, `ToonzScene`, `TXsheet`, `TDoubleKeyframe`, `TPalette` |
 | `.tlv` (TZL) binary container, LZO1X-1 frames, `.tzp` TIFF private tags, `.pli` (PLIM) vector chunks | `../../11-format-tlv-and-pli-binary-spec.md` | `TLV14B1a`/`TLV15B1a`, `lzo1x_1`, `toonztags.h` (`34750`..`34753`), `PLIM`, `PliTag`, `THICK_QUADRATIC_CHAIN_GOBJ` |
 | Inspecting/parsing `.tnz`/`.tpl`/`.pli`/`.tlv`/`.tzp` files from Python or CLI | `../../tools/pyopentoonz/README.md` | `pyopentoonz` (`parse_tnz`, `parse_tpl`, `parse_pli`, `parse_tlv`, `python3 -m pyopentoonz inspect`) |
+| Vector planar graph, quartic Bezier intersections, `TRegion` holes, vector Autoclose, GLU tessellation | `../../12-algo-vector-regions-and-planar-graph.md` | `tcomputeregions`, `TRegion`, `TL2LAutocloser`, `OutlineRegionProp`, `TglTessellator` |
+| Vector auto-inbetweening, global affine optimal pivot, corner matching, traditional 2D easing | `../../13-algo-vector-inbetweening.md` | `TInbetween`, `detectCorners`, `findBestSolution`, `TInbetween::interpolation`, `transferColors` |
+| Hand-drawn input smoothing, `TTrack` dual tracks, `TModifierSmooth`, `libmypaint` CM32 brush rendering | `../../14-algo-input-smoothing-and-mypaint-brush.md` | `TInputManager`, `TTrack`, `TModifierSmooth`, `TMyPaintBrushStyle`, `MyPaintToonzBrush`, `putOnRasterCM` |
 
 ## Non-Negotiable Architecture Guardrails (Verified in Source)
 

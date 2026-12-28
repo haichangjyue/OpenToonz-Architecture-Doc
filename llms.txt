@@ -15,10 +15,13 @@
 - [05-ui-and-application-shell.md](05-ui-and-application-shell.md): `toonzqt`, `toonz`, `stopmotion` — `TApp` state bus, `MainWindow`/`Room`/`TPanel`/`DockLayout`, `CommandManager`, `SceneViewer`/`XsheetViewer`/`FunctionViewer`/`SchematicViewer`, x64 `stopmotion`.
 - [06-render-farm-and-cli-tools.md](06-render-farm-and-cli-tools.md): `toonzfarm`, `tcomposer`, `tcleanupper`, `tconverter`, `t32bitsrv`, `toonzpreview` — TCP text RPC, headless rendering, batch cleanup, 32-bit IPC bridge, Windows COM thumbnail provider.
 
-## Core Algorithm Deep-Dives (Phase 2)
+## Core Algorithm Deep-Dives (Phase 2 & 3)
 - [07-algo-cleanup-and-centerline-vectorization.md](07-algo-cleanup-and-centerline-vectorization.md): Scan cleanup HSV black/color line separation, Potrace-style weak-simple polygonization, 3D roof event-driven straight skeleton, and quadratic Bézier L2 stroke fitting.
 - [08-algo-tlv-palette-and-antialiased-fill.md](08-algo-tlv-palette-and-antialiased-fill.md): `TPixelCM32` 12/12/8 bitfield, premultiplied LUT blending & `TRasterStyleFx` compositing, monotonic-tone scanline anti-aliased flood fill, and two-stage spatial-hash Autoclose.
 - [09-algo-plastic-mesh-deformation.md](09-algo-plastic-mesh-deformation.md): `tcg::gluTriangulate` mesh builder, barycentric KKT two-stage ARAP deformation, `SuperLU` pre-factorization/solve, `boost::multi_index` cache, BGL geodesic SO weights, and tiled OpenGL rendering.
+- [12-algo-vector-regions-and-planar-graph.md](12-algo-vector-regions-and-planar-graph.md): Analytic quartic quadratic-Bézier intersections (`tcomputeregions.cpp`), clockwise half-edge cycles & containment tree (`TRegion`), negative-index non-destructive Autoclose, and `GLU_TESS_WINDING_POSITIVE` tessellation.
+- [13-algo-vector-inbetweening.md](13-algo-vector-inbetweening.md): Global affine decomposition optimal pivot $O=(-B/2A,-D/2A)$ + residual morphing (`tinbetween.cpp`), 2-pass corner/meta-corner 3-tier matching, traditional 2D `EaseIn`/`EaseOut` easing, and edge-overlap region color transfer.
+- [14-algo-input-smoothing-and-mypaint-brush.md](14-algo-input-smoothing-and-mypaint-brush.md): `TInputManager` / `TTrack` fixed-vs-preview dual tracks, 3-stage cascaded $O(N)$ boxcar smoothing (`TModifierSmooth`), `TMyPaintBrushStyle`, 48-variant `drawDabCustom` analytical box integration, and `putOnRasterCM` CM32 blending.
 
 ## Native File Format Specs & Python Parser (Phase 2)
 - [10-format-tnz-and-tpl-spec.md](10-format-tnz-and-tpl-spec.md): `TIStream`/`TOStream` non-standard XML lexer, `id='N'` pointer DAG, `.tnz` v71.1 schema (Xsheet RLE cells, Stage keyframes, FX DAG), and `.tpl` palette format.
