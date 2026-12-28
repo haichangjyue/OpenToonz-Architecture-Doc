@@ -10,7 +10,7 @@ description: >-
 license: MIT
 metadata:
   baseline_commit: "376c65e"
-  version: "1.0.0"
+  version: "2.0.0"
 ---
 
 # OpenToonz Architecture Navigation Skill
@@ -19,7 +19,7 @@ Use this skill to orient quickly in the `opentoonz/opentoonz` codebase (`toonz/s
 
 ## Progressive Disclosure Rule (Conserve Context!)
 
-**Do NOT load all subsystem docs at once** (~720 KB total). Always:
+**Do NOT load all subsystem docs at once** (~960 KB total). Always:
 1. Start with the routing table below to identify the **1 or 2 relevant subsystem docs**.
 2. Read only the needed sections of those docs (using line ranges or targeted search).
 3. Verify symbols directly in the live OpenToonz repository before editing code.
@@ -35,6 +35,12 @@ Use this skill to orient quickly in the `opentoonz/opentoonz` codebase (`toonz/s
 | Drawing/editing tools, tablet input smoothing, tool properties, Plastic tool | `../../04-interactive-tools.md` | `TTool`, `TTool::Application`, `TTool::Viewer`, `TInputManager`, `SmoothStroke`, `TPropertyGroup`, `PlasticTool` |
 | Main window, Rooms/Panels docking, shortcuts/commands, Qt views, Stop Motion | `../../05-ui-and-application-shell.md` | `TApp`, `MainWindow`, `Room`, `TPanel`, `TPanelFactory`, `CommandManager`, `SceneViewer`, `XsheetViewer`, `stopmotion` |
 | Render farm, headless CLI rendering, batch cleanup, format conversion, 32-bit bridge, thumbnails | `../../06-render-farm-and-cli-tools.md` | `TFarmController`, `TFarmServer`, `TFarmTaskGroup`, `tcomposer`, `tcleanup`, `tconverter`, `t32bitsrv`, `toonzpreview` |
+| Scan cleanup HSV separation, polygonization, 3D straight skeleton, centerline vectorization | `../../07-algo-cleanup-and-centerline-vectorization.md` | `TCleanupper`, `TCleanupStyle`, `tcenterlinepolygonizer`, `tcenterlineskeletonizer`, `SequenceConverter`, `TStroke` |
+| `TPixelCM32` bitfields, palette LUT blending, anti-aliased flood fill, two-stage Autoclose | `../../08-algo-tlv-palette-and-antialiased-fill.md` | `TPixelCM32`, `tropcm`, `TRop::fill`, `AreaFiller`, `Autoclose`, `RefImageGuard` |
+| Plastic mesh triangulation, two-stage ARAP KKT math, `SuperLU` solve, geodesic SO, tiled GL textures | `../../09-algo-plastic-mesh-deformation.md` | `tcg::gluTriangulate`, `PlasticDeformer`, `tlin::superlu`, `PlasticDeformerStorage`, `MeshTexturizer` |
+| `.tnz` scene XML schema, `TIStream`/`TOStream` lexer, `.tpl` palette grammar & keyframes | `../../10-format-tnz-and-tpl-spec.md` | `TIStream`, `TOStream`, `ToonzScene`, `TXsheet`, `TDoubleKeyframe`, `TPalette` |
+| `.tlv` (TZL) binary container, LZO1X-1 frames, `.tzp` TIFF private tags, `.pli` (PLIM) vector chunks | `../../11-format-tlv-and-pli-binary-spec.md` | `TLV14B1a`/`TLV15B1a`, `lzo1x_1`, `toonztags.h` (`34750`..`34753`), `PLIM`, `PliTag`, `THICK_QUADRATIC_CHAIN_GOBJ` |
+| Inspecting/parsing `.tnz`/`.tpl`/`.pli`/`.tlv`/`.tzp` files from Python or CLI | `../../tools/pyopentoonz/README.md` | `pyopentoonz` (`parse_tnz`, `parse_tpl`, `parse_pli`, `parse_tlv`, `python3 -m pyopentoonz inspect`) |
 
 ## Non-Negotiable Architecture Guardrails (Verified in Source)
 

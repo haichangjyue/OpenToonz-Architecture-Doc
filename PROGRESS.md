@@ -15,3 +15,9 @@
 | 05 | UI 框架与主应用工作区 (`toonzqt` / `toonz` / `stopmotion`) | `05-ui-and-application-shell.md` | `DSH (deepseek-v4.1-flash)` | ✅ 已完成 | 1,457 行 / 6 Mermaid 图 / 250 路径核验通过 |
 | 06 | 渲染农场与独立工具链 (`toonzfarm` / `tcomposer` / `tcleanupper` / `tconverter` / `t32bitsrv`) | `06-render-farm-and-cli-tools.md` | `DSH (deepseek-v4.1-flash)` | ✅ 已完成 | 1,049 行 / 7 Mermaid 图 / 69 路径核验通过 |
 | V1 | 高清架构视觉图 (`visuals/`) | `visuals/*.svg` + `README.md` | Antigravity (`research-visuals`) | ✅ 已完成 | 2 张矢量减法架构图 + 总导航 README |
+| 07 | 算法专题 A1：扫描清稿与中线矢量化引擎 | `07-algo-cleanup-and-centerline-vectorization.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 418 行 / 49.7 KB / 2 Mermaid / 25/25 路径核验 |
+| 08 | 算法专题 A2：`.tlv` 色板联动与 `TPixelCM32` 抗锯齿上色 | `08-algo-tlv-palette-and-antialiased-fill.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 432 行 / 43.4 KB / 4 Mermaid / 23/23 路径核验 |
+| 09 | 算法专题 A3：Plastic 骨骼与三角网格实时变形 | `09-algo-plastic-mesh-deformation.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 495 行 / 51.0 KB / 2 Mermaid / 25/25 路径核验 |
+| 10 | 格式规范 B1：`.tnz` 场景 XML 与 `.tpl` 调色板规范 | `10-format-tnz-and-tpl-spec.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 847 行 / 51.5 KB / 2 Mermaid / 34/34 路径核验 |
+| 11 | 格式规范 B2：`.tlv` 与 `.pli` 二进制格式规范 | `11-format-tlv-and-pli-binary-spec.md` | `dsh-worker` (Fallback 接管) | ✅ 已完成 | 593 行 / 49.0 KB / 2 Mermaid / 15/15 路径核验 + hex 实证 |
+| B3 | Python 解析工具库与实测套件 (`pyopentoonz`) | `tools/pyopentoonz/` | Antigravity (`self` 子代理) | ✅ 已完成 | 零外部依赖 + 纯 Python LZO1X-1；17/17 测试通过（9/9 `.tpl` + 84/84 `.pli` 实测） |

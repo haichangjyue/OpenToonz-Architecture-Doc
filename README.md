@@ -2,7 +2,8 @@
 
 [![Baseline](https://img.shields.io/badge/OpenToonz_Baseline-376c65e-1E40AF.svg)](https://github.com/opentoonz/opentoonz/commit/376c65e)
 [![Codebase](https://img.shields.io/badge/Analyzed-905%2C516_LOC_%7C_2%2C282_Files-0F766E.svg)](00-architecture-overview.md)
-[![Diagrams](https://img.shields.io/badge/Diagrams-45_Mermaid_%2B_2_SVG-575B5F.svg)](visuals/01_layered_architecture.svg)
+[![Diagrams](https://img.shields.io/badge/Diagrams-55%2B_Mermaid_%2B_2_SVG-575B5F.svg)](visuals/01_layered_architecture.svg)
+[![Python Parser](https://img.shields.io/badge/pyopentoonz-93_Real_Files_Verified-2563EB.svg)](tools/pyopentoonz)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 一套**基于源码实证、同时面向人类开发者与 AI Coding Agent** 的 [OpenToonz](https://github.com/opentoonz/opentoonz) 核心子系统架构图与二次开发文档，并内置标准 **Agent Skill (`SKILL.md`)** 与 **`llms.txt`** 渐进式检索索引。
@@ -30,6 +31,22 @@
 | **04** | **[交互工具体系与手绘引擎](04-interactive-tools.md)** | `tnztools` / `mousedragfilter` | 1,273 行 · 4 Mermaid | `TTool` 静态自注册、`TTool::Application`/`Viewer` 双向解耦、`TInputManager` 笔画平滑、`TPropertyGroup` 选项自动映射、`PlasticTool` 状态机 |
 | **05** | **[UI 框架与主应用工作区](05-ui-and-application-shell.md)** | `toonzqt` / `toonz` / `stopmotion` | 1,458 行 · 6 Mermaid | `TApp` 状态总线、`MainWindow`/`Room`/`TPanel` 停靠系统、`CommandManager` 快捷键体系、懒连接面板联动、`stopmotion` 定格采集集成 |
 | **06** | **[渲染农场与独立工具链](06-render-farm-and-cli-tools.md)** | `toonzfarm` / `tcomposer` / `tcleanupper` / `tconverter` / `t32bitsrv` / `toonzpreview` | 1,050 行 · 7 Mermaid | `TFarmController`/`TFarmServer` TCP 文本 RPC 协议、`tcomposer` 无头批量渲染、`tcleanup`/`tconverter`、`t32bitsrv` IPC 与 `toonzpreview` COM 扩展 |
+
+### Phase 2 · 核心算法深潜专题（方向 1）
+
+| 序号 | 文档 | 覆盖源码目录 | 规模 | 核心看点 |
+| :---: | :--- | :--- | :---: | :--- |
+| **07** | **[扫描清稿与中线矢量化引擎](07-algo-cleanup-and-centerline-vectorization.md)** | `toonzlib/tcleanupper.cpp` / `tcenterline*.cpp` | 418 行 · 2 Mermaid | HSV 黑/彩线分离与乘积混合、Potrace 风格弱简单最优多边形化、3D 屋顶事件驱动直骨架波前推进、二次贝塞尔 $L^2$ 厚度加权拟合 |
+| **08** | **[`.tlv` 色板联动与 `TPixelCM32` 抗锯齿上色引擎](08-algo-tlv-palette-and-antialiased-fill.md)** | `include/tpixelcm.h` / `common/trop/` / `toonzlib/fill*.cpp` / `autoclose.cpp` | 432 行 · 4 Mermaid | `TPixelCM32` 12/12/8 位域布局、预乘 LUT 查表混合与 `TRasterStyleFx` 分离合成、单调 `tone` 谷值扫描线抗锯齿上色、两阶段空间哈希 Autoclose 闭合 |
+| **09** | **[Plastic 骨骼与三角网格实时变形数学原理](09-algo-plastic-mesh-deformation.md)** | `tnzext/meshbuilder.cpp` / `plasticdeformer*.cpp` / `meshtexturizer.cpp` | 495 行 · 2 Mermaid | `tcg::gluTriangulate` 网格生成、重心坐标与对称不定 KKT 块两阶段 ARAP 变形、`SuperLU` 预分解/回代、`boost::multi_index` 缓存、BGL 测地距离 SO 与 2048px 分块纹理 |
+
+### Phase 2 · 专属文件格式规范与 Python 解析库（方向 2）
+
+| 序号 | 文档 / 工具 | 覆盖源码目录 | 规模 | 核心看点 |
+| :---: | :--- | :--- | :---: | :--- |
+| **10** | **[`.tnz` 场景 XML 与 `.tpl` 调色板格式规范](10-format-tnz-and-tpl-spec.md)** | `common/tstream/` / `toonzlib/toonzscene.cpp` / `txsheet.cpp` / `tpalette.cpp` | 847 行 · 2 Mermaid | `TIStream`/`TOStream` 非标准类 XML 词法、`id='N'` 指针 DAG 去重、`71.1` 版本门控、Xsheet 稀疏 RLE + 等差帧号、10 类 `TDoubleKeyframe` 插值段、`.tpl` 样式前缀协议 |
+| **11** | **[`.tlv` 与 `.pli` 二进制格式规范](11-format-tlv-and-pli-binary-spec.md)** | `image/tzl/` / `image/tzp/` / `image/pli/` | 593 行 · 2 Mermaid | `.tlv` (`TLV10B1a`..`TLV15B1a`) 多帧容器 + Raw LZO1X-1 + `TPixelCM32`、`.tzp`/`.tzu` TIFF 私有 Tag (`34750`..`34753`)、`.pli` (`PLIM`) Sign-Magnitude 变长 Chunk 与 `circle.pli`/`otlogo.pli` 逐字节解码 |
+| **Tool** | **[`pyopentoonz` 零依赖 Python 3 解析库与 CLI](tools/pyopentoonz/README.md)** | `tools/pyopentoonz/` | 17/17 测试通过 | 纯 Python 3 标准库实现（含纯 Python LZO1X-1 解压），覆盖 `.tnz`/`.tpl`/`.pli`/`.tlv`/`.tzp`，实测通过官方仓全部 **9/9 `.tpl` + 84/84 `.pli`** 真实样例 |
 
 ### 高清矢量架构图
 - **[01 - 分层架构与精确 CMake 依赖拓扑](visuals/01_layered_architecture.svg)**
