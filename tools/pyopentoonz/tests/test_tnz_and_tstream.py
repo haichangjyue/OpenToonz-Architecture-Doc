@@ -318,6 +318,15 @@ class TestTStreamEdgeCases(unittest.TestCase):
         r.match_end_tag()
         r.match_end_tag()
 
+    def test_windows_tostream_escaped_filepath(self) -> None:
+        raw = r'''<path>"+drawings\\A.tlv"</path><path>"+outputs\\.tif"</path><path>"a\"b\\c.tlv"</path>'''
+        r = TStreamReader(raw)
+        for expected in (r"+drawings\A.tlv", r"+outputs\.tif", 'a"b\\c.tlv'):
+            tag = r.match_tag()
+            assert tag is not None and tag.name == "path"
+            self.assertEqual(r.read_filepath(), expected)
+            r.match_end_tag()
+
 
 if __name__ == "__main__":
     unittest.main()

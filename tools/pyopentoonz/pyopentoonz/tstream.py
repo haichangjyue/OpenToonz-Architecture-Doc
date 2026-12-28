@@ -439,7 +439,7 @@ class TStreamReader:
         return text[start : self.pos]
 
     def read_filepath(self) -> str:
-        """Read a TFilePath token, preserving backslashes inside quoted paths."""
+        """Read a TFilePath token, unescaping `\\` and `\"` while preserving literal single backslashes."""
         self._skip_ws_and_comments()
         self._invalidate_peek()
         text = self.text
@@ -449,17 +449,13 @@ class TStreamReader:
         if text[self.pos] == '"':
             self.pos += 1
             buf: list[str] = []
-            escape_next = False
             while self.pos < n:
                 c = text[self.pos]
                 self.pos += 1
-                if escape_next:
-                    buf.append(c)
-                    escape_next = False
-                elif c == "\\":
-                    # Preserve backslash unless it's escaping a quote
-                    if self.pos < n and text[self.pos] == '"':
-                        escape_next = True
+                if c == "\\":
+                    if self.pos < n and text[self.pos] in ('"', "\\"):
+                        buf.append(text[self.pos])
+                        self.pos += 1
                     else:
                         buf.append(c)
                 elif c == '"':
